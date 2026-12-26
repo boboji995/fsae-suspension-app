@@ -719,13 +719,10 @@
     <div class="grid2w">
       <div class="card">
         <h2>导入车架（CATIA / STEP）</h2>
-        <div class="row"><label style="min-width:150px">① 网格 JSON（推荐，精确三角面）</label>
-          <input type="file" id="fMesh" accept=".json"></div>
-        <div class="row"><label style="min-width:150px">② STEP 车架（.stp 自动转网格）</label>
+        <div class="row"><label style="min-width:150px">STEP 车架（.stp 自动转网格）</label>
           <input type="file" id="fStep" accept=".stp,.step"></div>
         <div class="row"><button id="btnDemoFr">导入内置车架（27-body）</button>
           <button id="btnClrFr">清空车架</button></div>
-        <div class="note">打包版可直接导入 .stp 自动转三角网格；转换失败时回退点云近似（不能用于距离判定）。网格 JSON 仍可导入。</div>
         <div id="frInfo" class="note" style="margin-top:6px">未导入车架。</div>
         <canvas id="cvFrame" height="300"></canvas>
       </div>
@@ -4072,38 +4069,7 @@ $("btnEx").addEventListener("click", () => {
     try { if (window.renderRearPage && String(window.ACTIVE).indexOf("r-") === 0) window.renderRearPage(String(window.ACTIVE).slice(2)); } catch (e) {}
   }
   function hookFiles() {
-    const fm = $("fMesh"), fs = $("fStep");
-    if (fm) fm.addEventListener("change", e => {
-      const f = e.target.files[0]; e.target.value = "";   // 重置以便清空后重选同一文件能再次触发
-      if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => {
-        try {
-          const j = JSON.parse(rd.result);
-          if (!Array.isArray(j.verts) || !Array.isArray(j.tris) || !j.verts.length || !j.tris.length)
-            throw new Error("JSON 需含非空 verts / tris 数组");
-          if (j.verts.length > 500000 || j.tris.length > 1000000) throw new Error("网格过大（>50万点/100万面），请先简化");
-          for (let i = 0; i < j.verts.length; i++) { const v = j.verts[i];
-            if (!Array.isArray(v) || v.length < 3 || !v.slice(0, 3).every(isFinite)) throw new Error("verts[" + i + "] 无效"); }
-          for (let i = 0; i < j.tris.length; i++) { const t = j.tris[i];
-            if (!Array.isArray(t) || t.length < 3 || !t.slice(0, 3).every(x => Number.isInteger(x) && x >= 0 && x < j.verts.length))
-              throw new Error("tris[" + i + "] 索引越界/非法"); }
-          FR._userLoaded = true;
-          FR.buildMesh(j.verts, j.tris);
-          FR.meta = { name: f.name, savedAt: Date.now() };
-          FR.persistNote = "保存中…";
-          afterLoad();
-          saveFramePersist(FR.meta, j.verts, j.tris).then(where => {
-            FR.persistNote = "已保存（" + where + "），刷新自动恢复";
-            renderFrameInfo();
-          }).catch(err => {
-            FR.persistNote = "保存失败（" + err.message + "），刷新后需重新导入";
-            renderFrameInfo();
-          });
-        } catch (err) { alert("导入失败：" + err.message); }
-      };
-      rd.readAsText(f);
-    });
+    const fs = $("fStep");
     if (fs) fs.addEventListener("change", async e => {
       const f = e.target.files[0]; if (!f) return;
       const t0 = performance.now();
@@ -4144,7 +4110,6 @@ $("btnEx").addEventListener("click", () => {
     if ($("btnDemoFr")) $("btnDemoFr").onclick = () => { FR._userLoaded = true; if (!loadBuiltinFrame()) demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad(); };
     if ($("btnClrFr")) $("btnClrFr").onclick = () => {
       FR._userLoaded = true; FR.clear();
-      if ($("fMesh")) $("fMesh").value = "";
       if ($("fStep")) $("fStep").value = "";
       clearFramePersist().catch(err => alert("车架已清空，但清除保存失败：" + err.message));
     };
