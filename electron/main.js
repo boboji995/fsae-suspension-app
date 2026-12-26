@@ -67,6 +67,7 @@ function cmpVer(a, b) {
 
 // Portable build cannot self-update (electron-updater needs the NSIS
 // install), so just check GitHub and offer the download page.
+let portablePromptedTag = null;
 function checkPortableUpdate() {
   const req = https.get(
     "https://api.github.com/repos/boboji995/fsae-suspension-app/releases/latest",
@@ -78,6 +79,8 @@ function checkPortableUpdate() {
         try {
           const rel = JSON.parse(body);
           if (!rel.tag_name || cmpVer(rel.tag_name, app.getVersion()) <= 0) return;
+          if (portablePromptedTag === rel.tag_name) return; // 周期复查不重复弹窗
+          portablePromptedTag = rel.tag_name;
           const { response } = await dialog.showMessageBox(mainWindow, {
             type: "info",
             title: "发现新版本",
@@ -98,7 +101,12 @@ function checkPortableUpdate() {
 
 function setupAutoUpdate() {
   if (!app.isPackaged) return; // dev run: nothing to update
-  if (process.env.PORTABLE_EXECUTABLE_DIR) { checkPortableUpdate(); return; }
+  if (process.env.PORTABLE_EXECUTABLE_DIR) {
+    checkPortableUpdate();
+    // 只在启动查一次的话，新版在运行期间发布就一直不提示；每 30 分钟复查
+    setInterval(checkPortableUpdate, 30 * 60 * 1000);
+    return;
+  }
 
   let autoUpdater;
   try {
@@ -129,7 +137,10 @@ function setupAutoUpdate() {
     }
   }
 
+  let promptedVersion = null;
   autoUpdater.on("update-available", async (info) => {
+    if (promptedVersion === info.version) return; // 周期复查不重复弹窗
+    promptedVersion = info.version;
     const { response } = await dialog.showMessageBox(mainWindow, {
       type: "info",
       title: "发现新版本",
@@ -182,7 +193,13 @@ function setupAutoUpdate() {
     else if (response === 1) shell.openExternal(RELEASES_URL);
   });
 
-  autoUpdater.checkForUpdates().catch(() => {});
+  const check = () => autoUpdater.checkForUpdates().catch((e) => {
+    // 启动/周期检查失败不弹窗打扰，但留日志便于排查（旧版完全静默）
+    console.warn("update check failed:", (e && e.message) || e);
+  });
+  check();
+  // 只在启动查一次的话，新版在运行期间发布就一直不提示；每 30 分钟复查
+  setInterval(check, 30 * 60 * 1000);
 }
 
 app.whenReady().then(() => {
