@@ -105,25 +105,48 @@ function setupAutoUpdate() {
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
 
+  // 只有用户点了「下载更新」之后，进度/失败才弹窗；启动检查阶段的
+  // 离线/无 Release 仍静默。旧版把下载 404 也静默吞掉，表现为点了没后续。
+  let userDownloading = false;
+  let baseTitle = null;
+  function setDownloadTitle(text) {
+    if (!mainWindow) return;
+    if (baseTitle === null) baseTitle = mainWindow.getTitle();
+    mainWindow.setTitle(text ? `${baseTitle} · ${text}` : baseTitle);
+  }
+  async function startDownload() {
+    userDownloading = true;
+    setDownloadTitle("正在下载更新 0%");
+    try {
+      await autoUpdater.downloadUpdate();
+    } catch (e) {
+      // error 事件里统一弹窗，这里只防未处理拒绝
+    }
+  }
+
   autoUpdater.on("update-available", async (info) => {
     const { response } = await dialog.showMessageBox(mainWindow, {
       type: "info",
       title: "发现新版本",
       message: `FSAE悬架App ${info.version} 已发布（当前 ${app.getVersion()}）`,
-      detail: "现在下载更新吗？下载在后台进行，不影响使用；硬点和配置保存在本机，不受更新影响。",
+      detail: "现在下载更新吗？下载在后台进行，进度显示在任务栏和窗口标题；硬点和配置保存在本机，不受更新影响。",
       buttons: ["下载更新", "稍后"],
       defaultId: 0,
       cancelId: 1,
     });
-    if (response === 0) autoUpdater.downloadUpdate().catch(() => {});
+    if (response === 0) startDownload();
   });
 
   autoUpdater.on("download-progress", (p) => {
-    if (mainWindow) mainWindow.setProgressBar(Math.min(1, (p.percent || 0) / 100));
+    const pct = Math.min(100, Math.round(p.percent || 0));
+    if (mainWindow) mainWindow.setProgressBar(pct / 100);
+    setDownloadTitle(`正在下载更新 ${pct}%`);
   });
 
   autoUpdater.on("update-downloaded", async (info) => {
+    userDownloading = false;
     if (mainWindow) mainWindow.setProgressBar(-1);
+    setDownloadTitle(null);
     const { response } = await dialog.showMessageBox(mainWindow, {
       type: "info",
       title: "更新已下载",
@@ -136,9 +159,22 @@ function setupAutoUpdate() {
     if (response === 0) autoUpdater.quitAndInstall();
   });
 
-  autoUpdater.on("error", () => {
+  autoUpdater.on("error", async (err) => {
     if (mainWindow) mainWindow.setProgressBar(-1);
-    // No release yet / offline: never bother the user with update errors.
+    setDownloadTitle(null);
+    if (!userDownloading) return; // 启动检查失败（离线/无 Release）：静默
+    userDownloading = false;
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: "error",
+      title: "更新下载失败",
+      message: "新版本没能下载下来",
+      detail: `${(err && err.message) || err}\n\n可以重试，或到发布页手动下载 Setup 安装包覆盖安装，硬点和配置不受影响。`,
+      buttons: ["重试", "去发布页下载", "取消"],
+      defaultId: 0,
+      cancelId: 2,
+    });
+    if (response === 0) startDownload();
+    else if (response === 1) shell.openExternal(RELEASES_URL);
   });
 
   autoUpdater.checkForUpdates().catch(() => {});
