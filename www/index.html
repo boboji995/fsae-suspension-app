@@ -5198,6 +5198,222 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
 
 </script>
 
+<script id="gl3d">
+/* ---------- WebGL 车架层（三模式 3D 共用） ----------
+   地面网格 + 车架三角网全量（83,008 面）由 GPU 绘制（深度缓冲 + 光照着色，
+   与原 Canvas2D 画家算法同配色）；悬架杆件/轮胎/硬点/标签/HUD 仍画在
+   原 2D canvas 上（透明底，叠在 GL 层之上）——与旧版「车架最底层」的
+   绘制顺序一致。WebGL 不可用/创建失败时 attach 返回 null，调用方整条
+   回退原 Canvas2D 路径。距离判定等计算不经过这里。 */
+window.GL3D = (function () {
+  var VS = [
+    "attribute vec3 aPos; attribute vec3 aNor;",
+    "uniform vec3 uCam; uniform vec3 uR; uniform vec3 uU; uniform vec3 uD;",
+    "uniform vec2 uWH; uniform vec2 uPan; uniform float uScale;",
+    "varying vec3 vNor;",
+    "void main(){ vec3 q = aPos - uCam; vNor = aNor;",
+    "  float sx = uWH.x * 0.5 + uPan.x + dot(q, uR) * uScale;",
+    "  float sy = uWH.y * 0.5 + uPan.y - dot(q, uU) * uScale;",
+    "  gl_Position = vec4(sx / uWH.x * 2.0 - 1.0, 1.0 - sy / uWH.y * 2.0,",
+    "                     dot(q, uD) / 6000.0, 1.0); }"
+  ].join("\n");
+  var FS = [
+    "precision mediump float; varying vec3 vNor;",
+    "uniform float uShade; uniform vec3 uColor; uniform float uFlat;",
+    "void main(){",
+    "  if (uFlat > 0.5) { gl_FragColor = vec4(uColor, 1.0); return; }",
+    "  vec3 L = normalize(vec3(0.35, -0.55, 0.76));",
+    "  float d = abs(dot(normalize(vNor), L));",
+    "  float c0 = (118.0 + 112.0 * d) / 255.0;",
+    "  vec3 col = (uShade > 0.5) ? vec3(c0, c0 + 6.0/255.0, c0 + 14.0/255.0)",
+    "                            : vec3(185.0/255.0, 195.0/255.0, 205.0/255.0);",
+    "  gl_FragColor = vec4(col, 1.0); }"
+  ].join("\n");
+
+  function compile(gl, type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "shader");
+    return s;
+  }
+
+  /* 给 2D canvas 挂 GL 底层；失败返回 null（并记住，不反复试） */
+  function attach(cv) {
+    if (!cv) return null;
+    if (cv._gl3d !== undefined) return cv._gl3d;
+    cv._gl3d = null;
+    try {
+      var parent = cv.parentNode;
+      if (!parent) return null;
+      var wrap = document.createElement("div");
+      wrap.style.cssText = "position:relative;width:100%";
+      parent.insertBefore(wrap, cv);
+      wrap.appendChild(cv);
+      var gc = document.createElement("canvas");
+      gc.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;" +
+        "display:block;border-radius:8px;pointer-events:none";
+      wrap.insertBefore(gc, cv);
+      var gl = gc.getContext("webgl", { preserveDrawingBuffer: true, antialias: true }) ||
+               gc.getContext("experimental-webgl", { preserveDrawingBuffer: true });
+      if (!gl) { /* 回退：拆掉包装，恢复原样 */
+        parent.insertBefore(cv, wrap); wrap.remove();
+        return null;
+      }
+      var prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
+      cv.style.position = "relative";
+      cv.style.background = "transparent";
+      var st = { gc: gc, gl: gl, prog: prog,
+        aPos: gl.getAttribLocation(prog, "aPos"),
+        aNor: gl.getAttribLocation(prog, "aNor"),
+        u: {}, meshKey: null, meshBuf: null, meshCount: 0, groundBuf: null };
+      ["uCam", "uR", "uU", "uD", "uWH", "uPan", "uScale", "uShade", "uColor", "uFlat"]
+        .forEach(function (n) { st.u[n] = gl.getUniformLocation(prog, n); });
+      gc.addEventListener("webglcontextlost", function (e) {
+        e.preventDefault(); cv._gl3d = null; st.dead = true;
+        gc.style.display = "none"; cv.style.background = "";
+      });
+      cv._gl3d = st;
+      return st;
+    } catch (e) {
+      try { /* 包装已建但 GL 失败：尽量恢复 DOM */
+        if (cv.parentNode && cv.parentNode !== document.body &&
+            cv.parentNode.style && cv.parentNode.style.position === "relative" &&
+            cv.parentNode.childNodes.length <= 2) {
+          var w = cv.parentNode;
+          w.parentNode.insertBefore(cv, w); w.remove();
+          cv.style.position = ""; cv.style.background = "";
+        }
+      } catch (x) {}
+      cv._gl3d = null;
+      return null;
+    }
+  }
+
+  function groundBuffer(st) {
+    if (st.groundBuf) return st.groundBuf;
+    var pts = [];
+    for (var gx = -2000; gx <= 2000; gx += 250) pts.push(gx, -900, 0, gx, 900, 0);
+    for (var gy = -900; gy <= 900; gy += 250) pts.push(-2000, gy, 0, 2000, gy, 0);
+    var gl = st.gl, buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+    st.groundBuf = { buf: buf, count: pts.length / 3 };
+    return st.groundBuf;
+  }
+
+  /* 车架网格 → GPU 缓冲（按 V/T 引用缓存，换车架才重建）；法线逐面算一次 */
+  function meshBuffer(st, V, T) {
+    if (st.meshKey && st.meshKey.V === V && st.meshKey.T === T) return st.meshCount;
+    var n = T.length, pos = new Float32Array(n * 9), nor = new Float32Array(n * 9), m = 0;
+    for (var i = 0; i < n; i++) {
+      var t = T[i], a = V[t[0]], b = V[t[1]], c = V[t[2]];
+      if (!a || !b || !c) continue;
+      var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      var vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      var o = m * 9;
+      pos[o] = a[0]; pos[o + 1] = a[1]; pos[o + 2] = a[2];
+      pos[o + 3] = b[0]; pos[o + 4] = b[1]; pos[o + 5] = b[2];
+      pos[o + 6] = c[0]; pos[o + 7] = c[1]; pos[o + 8] = c[2];
+      nor[o] = nx; nor[o + 1] = ny; nor[o + 2] = nz;
+      nor[o + 3] = nx; nor[o + 4] = ny; nor[o + 5] = nz;
+      nor[o + 6] = nx; nor[o + 7] = ny; nor[o + 8] = nz;
+      m++;
+    }
+    var gl = st.gl;
+    if (!st.meshBuf) st.meshBuf = { pos: gl.createBuffer(), nor: gl.createBuffer() };
+    gl.bindBuffer(gl.ARRAY_BUFFER, st.meshBuf.pos);
+    gl.bufferData(gl.ARRAY_BUFFER, pos.subarray(0, m * 9), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, st.meshBuf.nor);
+    gl.bufferData(gl.ARRAY_BUFFER, nor.subarray(0, m * 9), gl.STATIC_DRAW);
+    st.meshKey = { V: V, T: T };
+    st.meshCount = m;
+    return m;
+  }
+
+  /* view: {W,H,dpr,r,u,d,camL,scale,panX,panY,shade,ground,frame:{V,T}|null}
+     屏幕映射与各模式 2D proj 完全一致（正交投影）：
+     sx = W/2+panX+dot(p-camL,r)*scale；sy = H/2+panY-dot(p-camL,u)*scale；
+     深度 dot(p-camL,d) 越大越远。 */
+  function render(cv, view) {
+    var st = attach(cv);
+    if (!st || st.dead) return false;
+    try {
+      var gl = st.gl, W = view.W, H = view.H, dpr = view.dpr || 1;
+      var pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+      if (st.gc.width !== pw || st.gc.height !== ph) { st.gc.width = pw; st.gc.height = ph; }
+      gl.viewport(0, 0, pw, ph);
+      gl.clearColor(247 / 255, 249 / 255, 251 / 255, 1);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(st.prog);
+      gl.uniform3fv(st.u.uCam, view.camL);
+      gl.uniform3fv(st.u.uR, view.r);
+      gl.uniform3fv(st.u.uU, view.u);
+      gl.uniform3fv(st.u.uD, view.d);
+      gl.uniform2f(st.u.uWH, W, H);
+      gl.uniform2f(st.u.uPan, view.panX || 0, view.panY || 0);
+      gl.uniform1f(st.u.uScale, view.scale);
+      gl.enableVertexAttribArray(st.aPos);
+      gl.enableVertexAttribArray(st.aNor);
+      if (view.ground !== false) {
+        var gb = groundBuffer(st);
+        gl.uniform1f(st.u.uFlat, 1);
+        gl.uniform3f(st.u.uColor, 223 / 255, 230 / 255, 238 / 255);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gb.buf);
+        gl.vertexAttribPointer(st.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.disableVertexAttribArray(st.aNor);
+        gl.vertexAttrib3f(st.aNor, 0, 0, 1);
+        gl.drawArrays(gl.LINES, 0, gb.count);
+        gl.enableVertexAttribArray(st.aNor);
+      }
+      if (view.frame && view.frame.V && view.frame.T && view.frame.T.length) {
+        var cnt = meshBuffer(st, view.frame.V, view.frame.T);
+        gl.uniform1f(st.u.uFlat, 0);
+        gl.uniform1f(st.u.uShade, view.shade === false ? 0 : 1);
+        gl.bindBuffer(gl.ARRAY_BUFFER, st.meshBuf.pos);
+        gl.vertexAttribPointer(st.aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, st.meshBuf.nor);
+        gl.vertexAttribPointer(st.aNor, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, cnt * 3);
+      }
+      return true;
+    } catch (e) {
+      cv._gl3d = null; st.dead = true;
+      try { st.gc.style.display = "none"; cv.style.background = ""; } catch (x) {}
+      /* 本帧失败：下帧起回退 2D（调用方本帧已按 GL 画模型，
+                            车架缺一帧，下一帧 2D 全量补上） */
+      return false;
+    }
+  }
+
+  /* PNG 导出：GL 层 + 2D 层合成（无 GL 时直接导出 2D） */
+  function exportPNG(cv, filename) {
+    var st = cv && cv._gl3d;
+    var done = function (url) {
+      var a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { a.remove(); }, 500);
+    };
+    if (!st || st.dead) { done(cv.toDataURL("image/png")); return; }
+    var oc = document.createElement("canvas");
+    oc.width = cv.width; oc.height = cv.height;
+    var og = oc.getContext("2d");
+    og.drawImage(st.gc, 0, 0, oc.width, oc.height);
+    og.drawImage(cv, 0, 0);
+    done(oc.toDataURL("image/png"));
+  }
+
+  return { attach: attach, render: render, exportPNG: exportPNG };
+})();
+</script>
+
 <script id="view3d">
 /* ---------- 3D 总览：车架三角面 + 悬架 + 车轮，按住拖动旋转 ---------- */
 (function () {
@@ -5581,7 +5797,25 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     return { tris, lines, dots, labels, over, shown, total, hud: HUD };
   }
 
-  let frameCache = null;   /* 车架网格离线缓存层：硬点编辑只更新模型时直接贴回，不重画车架 */
+  let frameCache = null, glBoxCache = null;
+  function frameBounds() {
+    const F = window.FRAME;
+    if (!F || !F.ready) return null;
+    const V = F.V || F.verts, T = F.T || F.tris;
+    if (!V || !T || !T.length) return null;
+    if (glBoxCache && glBoxCache.V === V && glBoxCache.T === T && glBoxCache.mn)
+      return { V, T, mn: glBoxCache.mn, mx: glBoxCache.mx };
+    let mn, mx;
+    const b = F.bbox || F.box;
+    if (b && b.length >= 6) { mn = [b[0], b[1], b[2]]; mx = [b[3], b[4], b[5]]; }
+    else {
+      mn = [1e9, 1e9, 1e9]; mx = [-1e9, -1e9, -1e9];
+      for (const v of V) { if (!v) continue;
+        for (let i = 0; i < 3; i++) { if (v[i] < mn[i]) mn[i] = v[i]; if (v[i] > mx[i]) mx[i] = v[i]; } }
+    }
+    glBoxCache = { V, T, mn, mx, C: null, Rr: 0 };
+    return { V, T, mn, mx };
+  }   /* 车架网格离线缓存层：硬点编辑只更新模型时直接贴回，不重画车架 */
   function draw(opts) {
     let modelOnly = !!(opts && opts.modelOnly);
     const cv = $("cv3d"); if (!cv) return;
@@ -5592,14 +5826,16 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
+    const glOk = !!(window.GL3D && GL3D.attach(cv));   /* WebGL 车架层；不可用回退 2D */
 
     const shade0 = $("c3dShade") ? $("c3dShade").checked : true;
     const cacheKey = [S.yaw, S.pitch, S.zoom, S.panX || 0, S.panY || 0,
       S.focus ? S.focus.join(",") : "", S.focusR || "", W, H, dpr, shade0].join("|");
-    const cacheOk = modelOnly && frameCache && frameCache.key === cacheKey &&
+    const cacheOk = !glOk && modelOnly && frameCache && frameCache.key === cacheKey &&
       frameCache.frame === (window.FRAME || null);
     if (modelOnly && !cacheOk) modelOnly = false;   /* 无缓存时全量画，避免车架消失 */
-    const G = collect(modelOnly);
+    const G = collect(modelOnly || glOk);
+    if (glOk) { G.shown = G.total; modelOnly = false; }   /* GL 每帧全量画车架 */
     if (window.$i3d) {}
     if (!modelOnly && $("i3d")) $("i3d").textContent = G.total ? ("车架 " + G.total + " 面 · 显示 " + G.shown + " 面") : "未导入车架（只画悬架）";
     if (!G.tris.length && !G.lines.length) {
@@ -5612,10 +5848,23 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
       const acc = p => { for (let i = 0; i < 3; i++) { if (p[i] < mn[i]) mn[i] = p[i]; if (p[i] > mx[i]) mx[i] = p[i]; } };
       G.tris.forEach(t => t.p.forEach(acc)); G.lines.forEach(l => { acc(l.a); acc(l.b); });
+      let fb2 = null;
+      if (glOk) { fb2 = frameBounds(); if (fb2) { acc(fb2.mn); acc(fb2.mx); } }
       C = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
       Rr = 1;
       const rc = p => { const d = Math.hypot(p[0] - C[0], p[1] - C[1], p[2] - C[2]); if (d > Rr) Rr = d; };
       G.tris.forEach(t => t.p.forEach(rc)); G.lines.forEach(l => { rc(l.a); rc(l.b); });
+      if (fb2) {   /* 车架最远顶点（按 V/T+C 缓存，与旧版采样取景一致） */
+        if (glBoxCache && glBoxCache.V === fb2.V && glBoxCache.T === fb2.T && glBoxCache.C &&
+            glBoxCache.C[0] === C[0] && glBoxCache.C[1] === C[1] && glBoxCache.C[2] === C[2]) {
+          if (glBoxCache.Rr > Rr) Rr = glBoxCache.Rr;
+        } else {
+          let fr = 1; for (const v of fb2.V) { if (!v) continue;
+            const d = Math.hypot(v[0] - C[0], v[1] - C[1], v[2] - C[2]); if (d > fr) fr = d; }
+          glBoxCache = { V: fb2.V, T: fb2.T, mn: fb2.mn, mx: fb2.mx, C: C.slice(), Rr: fr };
+          if (fr > Rr) Rr = fr;
+        }
+      }
     }
     const CC = S.focus ? [S.focus[0], S.focus[1], S.focus[2]] : C;
     const k = Math.min(W, H) * 0.50 * S.zoom / (S.focus ? (S.focusR || 760) : Rr), cx = W / 2 + (S.panX || 0), cy = H / 2 + (S.panY || 0);
@@ -5659,7 +5908,16 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
         gg.beginPath(); gg.moveTo(it.A[0], it.A[1]); gg.lineTo(it.B[0], it.B[1]); gg.lineTo(it.D[0], it.D[1]); gg.closePath(); gg.fill(); gg.stroke();
       }
     };
-    if (cacheOk) {
+    if (glOk) {
+      const cyv = Math.cos(S.yaw), syv = Math.sin(S.yaw);
+      const cpv = Math.cos(S.pitch), spv = Math.sin(S.pitch);
+      const F2 = window.FRAME;
+      const okGL = GL3D.render(cv, { W, H, dpr,
+        r: [cyv, -syv, 0], u: [syv * spv, cyv * spv, cpv], d: [syv * cpv, cyv * cpv, -spv],
+        camL: CC, scale: k, panX: S.panX || 0, panY: S.panY || 0, shade: shade, ground: true,
+        frame: (F2 && F2.ready) ? { V: F2.V || F2.verts, T: F2.T || F2.tris } : null });
+      if (!okGL) { draw(opts); return; }   /* GL 中途失效：整帧回退 2D 重画 */
+    } else if (cacheOk) {
       g.drawImage(frameCache.canvas, 0, 0, W, H);
     } else if (!modelOnly && !FAST) {
       /* 地面+车架只画一遍进缓存层再贴回（原来主画布+缓存各画一遍） */
@@ -5834,6 +6092,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
   if ($("btn3dSweep")) $("btn3dSweep").addEventListener("click", () => sweep());
   if ($("btn3dPng")) $("btn3dPng").addEventListener("click", () => {
     const cv = $("cv3d"); if (!cv) return;
+    if (window.GL3D && cv._gl3d) { GL3D.exportPNG(cv, "FSAE_3D_t" + tilt.toFixed(1) + "_s" + steer.toFixed(1) + ".png"); return; }
     cv.toBlob(bl => {
       if (!bl) return;
       const a = document.createElement("a");
@@ -6499,6 +6758,8 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       if (opt.baseOut && isFinite(base) && base > 0) opt.baseOut.v = base;
     }
     const panX = opt.panX || 0, panY = opt.panY || 0;   /* 屏幕像素平移偏移 */
+    if (opt.onView) opt.onView({ r: r, u: u, d: d, camL: camL, base: base, zoom: zoom,
+                                 panX: panX, panY: panY, W: W, H: H });
     const proj = p => {
       const q = sub(p, camL);
       return [ocx + panX + dot(q, r) * base * zoom, ocy + panY - dot(q, u) * base * zoom, dot(q, d)];
@@ -6613,7 +6874,8 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
         }
       }
     };
-    if (opt.frameLayer) {
+    if (opt.gl) { /* 地面+车架已由 WebGL 层绘制 */ }
+    else if (opt.frameLayer) {
       ctx.drawImage(opt.frameLayer, 0, 0, W, H);
     } else if (opt.capture && typeof document !== 'undefined') {
       try {
@@ -7724,6 +7986,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    const glOk = !!(window.GL3D && GL3D.attach(cv));
     let P = null;
     try {
       P = RK.solve(R.tilt);   /* 用精确解（poseAt 插值不带 ride/rideR） */
@@ -7737,7 +8000,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     let dotLog = [];  /* 本帧画过的点（调试用） */
     try {
       /* 导入车架后一并画车架（浅色线框），并按「车架 + 后轴」取景让整车居中 */
-      let frameTris = null, frameBox = null, frameTotal = 0, frameShown = 0;
+      let frameTris = null, frameBox = null, frameTotal = 0, frameShown = 0, frameMesh = null;
       const F = window.FRAME;
       const shade = true;   /* 车架着色/轮胎/叉臂默认开，无显示开关 */
       const cacheKey = [JSON.stringify(R.view), R.zoom, R.panX || 0, R.panY || 0, W, H, dpr, shade].join('|');
@@ -7747,6 +8010,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
         const VV = F.V || F.verts, TT = F.T || F.tris;
         if (VV && TT && TT.length) {
           frameTotal = TT.length;
+          frameMesh = { V: VV, T: TT };
           const b = F.bbox || F.box;
           if (b && b.length >= 6) frameBox = [[b[0], b[1], b[2]], [b[3], b[4], b[5]]];
           else {
@@ -7759,7 +8023,8 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
             }
             frameBox = [[x0, y0, z0], [x1, y1, z1]];
           }
-          if (cacheOk) { frameShown = R.frameCache.shown; }
+          if (glOk) { frameShown = frameTotal; }
+          else if (cacheOk) { frameShown = R.frameCache.shown; }
           else {
             const cap = R.fast ? 3500 : 30000, stride = TT.length > cap ? TT.length / cap : 1;
             frameTris = [];
@@ -7785,7 +8050,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       if (R.baseKey !== szKey) { R.base = null; }   /* 画布/车架变了才重新取景，旋转不重算 */
       bo = { v: R.base || 0 };
       dotLog = [];
-      const capture = (!modelOnly && !R.fast) ? {} : null;
+      const capture = (!glOk && !modelOnly && !R.fast) ? {} : null;
       RK.drawRear3D(ctx, vObj, P2, {
         w: W, h: H, base: R.base || undefined, baseOut: bo, dotLog: dotLog, dpr: dpr,
         labels: false,
@@ -7795,11 +8060,14 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
         grid: true, zoom: R.zoom, panX: R.panX || 0, panY: R.panY || 0,
         amp: 1,
         len0: R.len0, outLen: R.lenNow,
-        frameTris: frameTris, frameBox: frameBox,
+        frameTris: frameTris, frameBox: frameBox, gl: glOk,
+        onView: glOk ? (v => { GL3D.render(cv, { W: W, H: H, dpr: dpr, r: v.r, u: v.u, d: v.d,
+          camL: v.camL, scale: v.base * v.zoom, panX: v.panX, panY: v.panY,
+          shade: true, ground: true, frame: frameMesh }); }) : null,
         frameLayer: cacheOk ? R.frameCache.canvas : null,
         capture: capture
       });
-      R.frameInfo = { total: frameTotal, shown: frameShown, modelOnly: modelOnly };
+      R.frameInfo = { total: frameTotal, shown: frameShown, modelOnly: modelOnly && !glOk };
       if (capture && capture.canvas) {
         R.frameCache = { key: cacheKey, frame: window.FRAME || null, canvas: capture.canvas,
           base: (bo && bo.v) || R.base, total: frameTotal, shown: frameShown };
@@ -10208,6 +10476,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       try {
         const a = document.createElement('a');
         a.download = 'FSAE_rear3D_t' + R.tilt.toFixed(0) + '.png';
+        if (window.GL3D && cv._gl3d) { GL3D.exportPNG(cv, a.download); return; }
         a.href = cv.toDataURL('image/png');
         a.click();
       } catch (e) { console.warn(e); }
@@ -11666,6 +11935,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
         try {
           var a = document.createElement('a');
           a.download = 'FSAE_rear_direct_3d.png';
+          if (window.GL3D && $('rdCv3d')._gl3d) { GL3D.exportPNG($('rdCv3d'), a.download); return; }
           a.href = $('rdCv3d').toDataURL('image/png'); a.click();
         } catch (err) {}
         return;
@@ -12006,7 +12276,8 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     var modelOnly = !!(opts && opts.modelOnly);
     var cv = $('rdCv3d'); if (!cv || !cv.clientWidth) return null;
     var c = setupCv(cv, 560), g = c.g, W = c.W, H = c.H, dpr = c.dpr || 1;
-    g.fillStyle = '#f7f9fb'; g.fillRect(0, 0, W, H);
+    var glOk = !!(window.GL3D && GL3D.attach(cv));
+    if (!glOk) { g.fillStyle = '#f7f9fb'; g.fillRect(0, 0, W, H); }
     var R = res();
     var right = cornerPose(V3.travel, false);
     var left = cornerPose(V3.opp ? -V3.travel : V3.travel, true);
@@ -12022,10 +12293,11 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     var frameTotal = frameReady ? TT.length : 0, frameShown = 0;
     var shade = !($('rd3dShade')) || $('rd3dShade').checked;
     var cacheKey = [V3.yaw, V3.pitch, V3.zoom, V3.panX, V3.panY, W, H, dpr, shade, V3.base || ''].join('|');
-    var cacheOk = !!(modelOnly && V3.frameCache && V3.frameCache.key === cacheKey &&
+    var cacheOk = !!(!glOk && modelOnly && V3.frameCache && V3.frameCache.key === cacheKey &&
                      V3.frameCache.frame === (window.FRAME || null));
     var frameTris = null;
-    if (cacheOk) { frameTotal = V3.frameCache.total; frameShown = V3.frameCache.shown; }
+    if (glOk) { frameShown = frameTotal; }
+    else if (cacheOk) { frameTotal = V3.frameCache.total; frameShown = V3.frameCache.shown; }
     else if (frameReady) {
       var cap = V3.fast ? 3500 : 30000;
       var stride = frameTotal > cap ? frameTotal / cap : 1;
@@ -12102,7 +12374,11 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
         gg.lineTo(it.C[0], it.C[1]); gg.closePath(); gg.fill(); gg.stroke();
       });
     };
-    if (cacheOk) {
+    if (glOk) {
+      GL3D.render(cv, { W: W, H: H, dpr: dpr, r: rv, u: uv, d: dv, camL: camL,
+        scale: base * V3.zoom, panX: V3.panX, panY: V3.panY, shade: shade, ground: true,
+        frame: frameReady ? { V: VV, T: TT } : null });
+    } else if (cacheOk) {
       g.drawImage(V3.frameCache.canvas, 0, 0, W, H);
     } else if (!modelOnly && !V3.fast && typeof document !== 'undefined') {
       try {
@@ -12223,14 +12499,14 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     var info = $('rd3dInfo');
     if (info) info.textContent =
       (frameTotal
-        ? (modelOnly ? '车架 ' + frameTotal + ' 面（未更新）· 模型已更新'
+        ? ((modelOnly && !glOk) ? '车架 ' + frameTotal + ' 面（未更新）· 模型已更新'
                      : '车架 ' + frameTotal + ' 面 · 显示 ' + frameShown + ' 面')
         : '未导入车架（只画悬架）') +
       ' · 轮跳 ' + V3.travel.toFixed(1) + ' mm' +
       ' · camber ' + f(right.m.camber, 2) + '° · toe ' + f(right.m.toe, 2) + '°' +
       ' · RC ' + f(right.rc, 1) + ' mm · MR ' + f(R.r0.mr, 4) + ' · Ld ' + f(right.Ld, 1) + ' mm';
     return { total: frameTotal, shown: frameShown, modelOnly: modelOnly, cacheOk: cacheOk, base: base,
-             cap: V3.fast ? 3500 : 30000 };
+             cap: glOk ? frameTotal : (V3.fast ? 3500 : 30000) };
   }
   function bind3dPointer() {
     var cv = $('rdCv3d'); if (!cv || cv._rdBound) return;
