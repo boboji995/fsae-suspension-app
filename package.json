@@ -24,12 +24,20 @@
       ],
       "icon": "icon.ico"
     },
-    "publish": null
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "boboji995",
+        "repo": "fsae-suspension-app",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/core": "^6.2.0",
-    "occt-import-js": "0.0.23"
+    "occt-import-js": "0.0.23",
+    "electron-updater": "^6.3.9"
   },
   "description": "FSAE 悬架设计 App（前悬直推 / 后悬解耦 / 后悬直推，Adams 对标）",
   "devDependencies": {
@@ -42,10 +50,10 @@
   "name": "fsae-suspension-app",
   "scripts": {
     "cap:sync": "npm run prepare-www && cap sync android",
-    "dist:win": "npm run prepare-www && electron-builder --win nsis portable",
+    "dist:win": "npm run prepare-www && electron-builder --win nsis portable --publish never",
     "prepare-www": "node scripts/prepare-www.js",
     "start": "npm run prepare-www && electron .",
     "assets": "capacitor-assets generate --android"
   },
-  "version": "1.0.0"
+  "version": "1.1.0"
 }
