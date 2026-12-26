@@ -35,6 +35,8 @@
   .hp td:first-child{font:11.5px var(--mono);color:var(--acc);width:170px;white-space:normal;word-break:break-word}
   .hp td:nth-child(n+2){width:150px}
   .hp input{width:100%}
+  .hp input.hpname{font:11.5px var(--mono);color:var(--acc);border:1px solid transparent;background:transparent;padding:1px 2px}
+  .hp input.hpname:hover,.hp input.hpname:focus{border-color:#cbd5e1;background:#fff}
   .hp td{padding:1px 3px}
   .row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}
   .row label{color:var(--dim);font-size:12px;min-width:74px}
@@ -556,6 +558,7 @@
           <button id="btnCfgExp" title="把当前硬点、参数、⑩ 目标与权重、⑫ 载荷、⑧ 阈值存成 JSON">导出配置 (.json)</button>
           <button id="btnAdamsHpExp" title="下载 Adams 硬点 .cmd，Adams 里 F2 读入执行">导出 Adams 硬点 (.cmd)</button>
           <button id="btnCatiaHpExp" title="生成 CATIA VBA 宏，在当前 Part 的 FSAE_Hardpoints 几何图形集中创建命名硬点（mm）">导出 CATIA 点 (.catvbs)</button>
+          <button id="btnHpNameReset" title="硬点名称恢复默认">恢复默认名</button>
           <button id="btnCfgImp" title="从 JSON 文件恢复输入（先校验版本与字段）">导入配置</button>
           <button id="btnUndo" disabled title="没有可撤销的操作">撤销</button>
           <input type="file" id="cfgFileFront" accept=".json,application/json" style="display:none">
@@ -934,6 +937,7 @@
           <button id="rBtnCfgExp" title="把当前硬点、参数、⑩ 目标与权重、⑫ 载荷、⑧ 阈值存成 JSON">导出配置 (.json)</button>
           <button id="rBtnAdamsHpExp" title="下载 Adams 硬点 .cmd，Adams 里 F2 读入执行">导出 Adams 硬点 (.cmd)</button>
           <button id="rBtnCatiaHpExp" title="生成 CATIA VBA 宏，在当前 Part 的 FSAE_Hardpoints 几何图形集中创建命名硬点（mm）">导出 CATIA 点 (.catvbs)</button>
+          <button id="rBtnHpNameReset" title="硬点名称恢复默认">恢复默认名</button>
           <button id="rBtnCfgImp" title="从 JSON 文件恢复输入（先校验版本与字段）">导入配置</button>
           <button id="rBtnUndo" disabled title="没有可撤销的操作">撤销</button>
           <input type="file" id="cfgFileRear" accept=".json,application/json" style="display:none">
@@ -1180,6 +1184,76 @@
 
 </main>
 
+
+<script id="hpNames">
+/* ===== 硬点改名（只改显示/导出名，角色与坐标不变）=====
+   存储：localStorage fsaeHpNames1 = {front:{默认导出名:改后后半部分},rear:{},direct:{}}
+   显示后半部分（不带 hpl_/hps_），导出自动拼回原前缀。 */
+(function(){
+  'use strict';
+  var KEY='fsaeHpNames1';
+  var DEFS={
+    front:['hpl_damper_lower','hpl_damper_upper','hpl_lca_front','hpl_lca_outer','hpl_lca_rear','hpl_prod_outer','hpl_tierod_inner','hpl_tierod_outer','hpl_uca_front','hpl_uca_outer','hpl_uca_rear','hpl_wc'],
+    direct:['hpl_damper_lower','hpl_damper_upper','hpl_lca_front','hpl_lca_outer','hpl_lca_rear','hpl_prod_outer','hpl_tierod_inner','hpl_tierod_outer','hpl_uca_front','hpl_uca_outer','hpl_uca_rear','hpl_wc'],
+    rear:['hpl_drive_shaft_inr','hpl_lca_front','hpl_lca_outer','hpl_lca_rear','hpl_prod_inboard','hpl_prod_outboard','hpl_ride_height','hpl_rocker_center','hpl_rocker_ride_shock','hpl_tierod_inner','hpl_tierod_outer','hpl_uca_front','hpl_uca_outer','hpl_uca_rear','hpl_wheel_center','hps_camber_adj_orient','hps_rocker_l','hps_rocker_r','hps_rocker_roll_shock_l','hps_rocker_roll_shock_l2','hps_rocker_roll_shock_r','hps_rocker_roll_shock_r2','hps_roll_to_BC_l','hps_roll_to_BC_r']
+  };
+  var DISP={'hpl_wc':'wheel_center'}; /* 界面默认显示与导出后半部分不一致的点 */
+  var store={front:{},rear:{},direct:{}};
+  try{var raw=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(raw)for(var m in store)if(raw[m]&&typeof raw[m]==='object')store[m]=raw[m];
+  }catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+  function prefix(def){var m=/^hp[ls]_/.exec(def);return m?m[0]:'';}
+  function defSuffix(def){return DISP[def]||def.replace(/^hp[ls]_/,'');}
+  function suffix(mode,def){return (store[mode]&&store[mode][def])||defSuffix(def);}
+  function exportName(mode,def){
+    var suf=(store[mode]&&store[mode][def]);
+    return suf?prefix(def)+suf:def;
+  }
+  function validate(mode,def,val){
+    val=String(val||'').trim().replace(/^hp[ls]_/,'');
+    if(!/^[A-Za-z_][A-Za-z0-9_]{0,39}$/.test(val))
+      return {ok:false,msg:'名称不合法：只能用字母、数字、下划线，且不能以数字开头（Adams 命名规则），未保存。'};
+    var full=(prefix(def)+val).toLowerCase();
+    for(var i=0;i<DEFS[mode].length;i++){
+      var d=DEFS[mode][i]; if(d===def)continue;
+      if(exportName(mode,d).toLowerCase()===full)
+        return {ok:false,msg:'名称与已有硬点 '+exportName(mode,d)+' 重名，未保存。'};
+    }
+    return {ok:true,val:val};
+  }
+  function set(mode,def,val){
+    var r=validate(mode,def,val); if(!r.ok)return r;
+    if(r.val===defSuffix(def))delete store[mode][def]; else store[mode][def]=r.val;
+    save(); return r;
+  }
+  function reset(mode){
+    store[mode]={}; save();
+    document.querySelectorAll('input[data-hpname-mode="'+mode+'"]').forEach(function(inp){
+      inp.value=defSuffix(inp.dataset.hpnameDef); inp.title='默认名 '+inp.dataset.hpnameDef+'，可改名（导出自动带 '+prefix(inp.dataset.hpnameDef)+' 前缀）';
+    });
+  }
+  function cell(mode,def,extra){
+    return '<td><input type="text" class="hpname" data-hpname-mode="'+mode+'" data-hpname-def="'+def+
+      '" value="'+suffix(mode,def)+'" spellcheck="false" title="默认名 '+def+'，可改名（导出自动带 '+prefix(def)+' 前缀）">'+(extra||'')+'</td>';
+  }
+  document.addEventListener('change',function(e){
+    var inp=e.target;
+    if(!inp||!inp.dataset||!inp.dataset.hpnameDef)return;
+    var mode=inp.dataset.hpnameMode,def=inp.dataset.hpnameDef;
+    var r=set(mode,def,inp.value);
+    if(!r.ok){alert(r.msg);inp.value=suffix(mode,def);return;}
+    inp.value=r.val;
+  });
+  document.addEventListener('click',function(e){
+    var id=e.target&&e.target.id;
+    if(id==='btnHpNameReset')reset('front');
+    else if(id==='rBtnHpNameReset')reset('rear');
+    else if(id==='rdHpNameReset')reset('direct');
+  });
+  window.HP_NAMES={DEFS:DEFS,suffix:suffix,exportName:exportName,validate:validate,set:set,reset:reset,cell:cell};
+})();
+</script>
 
 <script id="vehcore">
 /* 整车参数单源（供内核 RC 轮胎压缩修正）：整车250(不含车手)+车手0/簧上210/kt200/前轴45%/轴距1580/重心高300，存 fsaeVeh1；
@@ -1732,7 +1806,7 @@ velocityIC, rollCenter, parallelGeom };})();
                         "uca_rear", "wheel_center"];   // Adams Hardpoint Modification Table 顺序（仅 UI）
     t.innerHTML = "<tr><th>硬点</th><th>x</th><th>y</th><th>z</th></tr>" +
       `<tr><td title="damper_upper → damper_lower">弹簧长度 Ld</td><td colspan="3"><input type="number" step="0.001" id="hpSpringLen" value="${SPRING_LEN.toFixed(3)}"></td></tr>` +
-      HP_UI_KEYS.map(k => `<tr><td>${k}${k === "damper_lower" ? " <span class=\"dim\">自动</span>" : ""}</td>` + [0, 1, 2].map(j =>
+      HP_UI_KEYS.map(k => `<tr>${window.HP_NAMES.cell("front", "hpl_" + (k === "wheel_center" ? "wc" : k), k === "damper_lower" ? " <span class=\"dim\">自动</span>" : "")}` + [0, 1, 2].map(j =>
         `<td><input type="number" step="0.001" data-k="${k}" data-j="${j}" value="${HP[k][j].toFixed(3)}"${k === "damper_lower" ? ro : ""}></td>`
       ).join("") + "</tr>").join("");
     t.querySelectorAll("input[data-k]").forEach(inp => {
@@ -2133,7 +2207,9 @@ g0: K.parallelGeom(hp, x0.x, 0, s0).g, wc: m.wc };
     const dpr = window.devicePixelRatio || 1;if (!cv._h) cv._h = cv.height || 600;
     const W = Math.max(cv.clientWidth || 600, 320), H = cv._h;
     cv.style.height = H + "px";
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
     const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     const pad = { l: 42, r: 8, t: 8, b: 18 };
@@ -5415,10 +5491,10 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     const VV = F ? (F.V || F.verts) : null, TT = F ? (F.T || F.tris) : null;
     if (F && F.ready && VV && TT && TT.length) { total = TT.length; }
     if (!skipFrame && F && F.ready && VV && TT && TT.length) {
-      const cap = FAST ? 3500 : 50000;
-      const stride = total > cap ? Math.ceil(total / cap) : 1;
-      for (let i = 0; i < total; i += stride) {
-        const t = TT[i];
+      const cap = FAST ? 3500 : 30000;
+      const stride = total > cap ? total / cap : 1;
+      for (let fi = 0; fi < total; fi += stride) {
+        const t = TT[Math.floor(fi)];
         const a = VV[t[0]], b = VV[t[1]], c = VV[t[2]];
         if (!a || !b || !c) continue;
         tris.push({ p: [a, b, c], kind: "frame" }); shown++;
@@ -5507,7 +5583,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
 
   let frameCache = null;   /* 车架网格离线缓存层：硬点编辑只更新模型时直接贴回，不重画车架 */
   function draw(opts) {
-    const modelOnly = !!(opts && opts.modelOnly);
+    let modelOnly = !!(opts && opts.modelOnly);
     const cv = $("cv3d"); if (!cv) return;
     const W = cv.clientWidth || 800;
     if (!cv._h) cv._h = cv.height || 560;
@@ -5522,6 +5598,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       S.focus ? S.focus.join(",") : "", S.focusR || "", W, H, dpr, shade0].join("|");
     const cacheOk = modelOnly && frameCache && frameCache.key === cacheKey &&
       frameCache.frame === (window.FRAME || null);
+    if (modelOnly && !cacheOk) modelOnly = false;   /* 无缓存时全量画，避免车架消失 */
     const G = collect(modelOnly);
     if (window.$i3d) {}
     if (!modelOnly && $("i3d")) $("i3d").textContent = G.total ? ("车架 " + G.total + " 面 · 显示 " + G.shown + " 面") : "未导入车架（只画悬架）";
@@ -5544,18 +5621,6 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     const k = Math.min(W, H) * 0.50 * S.zoom / (S.focus ? (S.focusR || 760) : Rr), cx = W / 2 + (S.panX || 0), cy = H / 2 + (S.panY || 0);
     const proj = p => { const v = rot([p[0] - CC[0], p[1] - CC[1], p[2] - CC[2]]); return [cx + v[0] * k, cy - v[2] * k, v[1]]; };
 
-    if (cacheOk) g.drawImage(frameCache.canvas, 0, 0, W, H);
-    // 地面网格 z=0（模型-only 且有缓存时网格已在缓存层里，不重画）
-    if (!cacheOk) { g.save(); g.strokeStyle = "#dfe6ee"; g.lineWidth = 1;
-    for (let gx = -2000; gx <= 2000; gx += 250) {
-      const p1 = proj([gx, -900, 0]), p2 = proj([gx, 900, 0]);
-      g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke();
-    }
-    for (let gy = -900; gy <= 900; gy += 250) {
-      const p1 = proj([-2000, gy, 0]), p2 = proj([2000, gy, 0]);
-      g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke();
-    }
-    g.restore(); }
     const shade = shade0;
     const L = [0.35, -0.55, 0.76], ln = Math.hypot(L[0], L[1], L[2]);
     const items = [];
@@ -5564,9 +5629,21 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       items.push({ z: (A[2] + B[2] + D[2]) / 3, A, B, D, kind: t.kind, w: t.p });
     }
     items.sort((p, q) => q.z - p.z);
-    for (const it of items) {
-      const { A, B, D } = it;
-      if (it.kind === "frame") {
+    const drawGround = gg => {
+      gg.save(); gg.strokeStyle = "#dfe6ee"; gg.lineWidth = 1;
+      for (let gx = -2000; gx <= 2000; gx += 250) {
+        const p1 = proj([gx, -900, 0]), p2 = proj([gx, 900, 0]);
+        gg.beginPath(); gg.moveTo(p1[0], p1[1]); gg.lineTo(p2[0], p2[1]); gg.stroke();
+      }
+      for (let gy = -900; gy <= 900; gy += 250) {
+        const p1 = proj([-2000, gy, 0]), p2 = proj([2000, gy, 0]);
+        gg.beginPath(); gg.moveTo(p1[0], p1[1]); gg.lineTo(p2[0], p2[1]); gg.stroke();
+      }
+      gg.restore();
+    };
+    const drawFrameItems = gg => {
+      for (const it of items) {
+        if (it.kind !== "frame") continue;
         let col = "#b9c3cd";
         if (shade) {
           const w = it.w;
@@ -5578,36 +5655,27 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
           const c0 = Math.round(118 + 112 * d);
           col = "rgb(" + c0 + "," + (c0 + 6) + "," + (c0 + 14) + ")";
         }
-        it.col = col;
-        g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 0.6;
-        g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(D[0], D[1]); g.closePath(); g.fill(); g.stroke();
-      } else {
-        g.fillStyle = it.kind === "tire" ? "rgba(45,55,65,0.26)" : "rgba(45,55,65,0.14)";
-        g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(D[0], D[1]); g.closePath(); g.fill();
+        gg.fillStyle = col; gg.strokeStyle = col; gg.lineWidth = 0.6;
+        gg.beginPath(); gg.moveTo(it.A[0], it.A[1]); gg.lineTo(it.B[0], it.B[1]); gg.lineTo(it.D[0], it.D[1]); gg.closePath(); gg.fill(); gg.stroke();
       }
-    }
-    if (!modelOnly) {   /* 全量绘制时把地面网格+车架网格存入缓存层，供硬点编辑时模型-only 更新贴回 */
+    };
+    if (cacheOk) {
+      g.drawImage(frameCache.canvas, 0, 0, W, H);
+    } else if (!modelOnly && !FAST) {
+      /* 地面+车架只画一遍进缓存层再贴回（原来主画布+缓存各画一遍） */
       try {
         const oc = document.createElement("canvas");
         oc.width = Math.round(W * dpr); oc.height = Math.round(H * dpr);
         const og = oc.getContext("2d"); og.setTransform(dpr, 0, 0, dpr, 0, 0);
-        og.strokeStyle = "#dfe6ee"; og.lineWidth = 1;
-        for (let gx = -2000; gx <= 2000; gx += 250) {
-          const p1 = proj([gx, -900, 0]), p2 = proj([gx, 900, 0]);
-          og.beginPath(); og.moveTo(p1[0], p1[1]); og.lineTo(p2[0], p2[1]); og.stroke();
-        }
-        for (let gy = -900; gy <= 900; gy += 250) {
-          const p1 = proj([-2000, gy, 0]), p2 = proj([2000, gy, 0]);
-          og.beginPath(); og.moveTo(p1[0], p1[1]); og.lineTo(p2[0], p2[1]); og.stroke();
-        }
-        for (const it of items) {
-          if (it.kind !== "frame") continue;
-          og.fillStyle = it.col || "#b9c3cd"; og.strokeStyle = og.fillStyle; og.lineWidth = 0.6;
-          og.beginPath(); og.moveTo(it.A[0], it.A[1]); og.lineTo(it.B[0], it.B[1]);
-          og.lineTo(it.D[0], it.D[1]); og.closePath(); og.fill(); og.stroke();
-        }
+        drawGround(og); drawFrameItems(og);
+        g.drawImage(oc, 0, 0, W, H);
         frameCache = { key: cacheKey, frame: window.FRAME || null, canvas: oc, C: C, Rr: Rr };
-      } catch (e) { frameCache = null; }
+      } catch (e) { frameCache = null; drawGround(g); drawFrameItems(g); }
+    } else { drawGround(g); drawFrameItems(g); }
+    for (const it of items) {
+      if (it.kind === "frame") continue;
+      g.fillStyle = it.kind === "tire" ? "rgba(45,55,65,0.26)" : "rgba(45,55,65,0.14)";
+      g.beginPath(); g.moveTo(it.A[0], it.A[1]); g.lineTo(it.B[0], it.B[1]); g.lineTo(it.D[0], it.D[1]); g.closePath(); g.fill();
     }
     const ls = G.lines.map(l => { const A = proj(l.a), B = proj(l.b); return { z: (A[2] + B[2]) / 2, A, B, c: l.c, w: l.w }; })
       .sort((p, q) => q.z - p.z);
@@ -5710,7 +5778,8 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
         S.yaw += dx * 0.010;
         S.pitch = Math.max(-1.35, Math.min(1.35, S.pitch + dy * 0.008));
       }
-      FAST = true; draw();
+      FAST = true;
+      if (!c._raf) c._raf = requestAnimationFrame(() => { c._raf = 0; draw(); });
     });
     const endPtr = e => {
       ptrs.delete(e.pointerId);
@@ -5729,8 +5798,9 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
   if (sl3) sl3.addEventListener("input", () => {
     tilt = parseFloat(sl3.value) || 0;
     if ($("c3dTv")) $("c3dTv").textContent = tilt.toFixed(1);
-    draw();
+    draw({ modelOnly: true });
   });
+  if (sl3) sl3.addEventListener("change", () => draw());
   function setMode(o) {
     opp = o;
     if ($("c3dPar")) $("c3dPar").className = o ? "" : "primary";
@@ -5757,7 +5827,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     slS.addEventListener("input", () => {
       steer = parseFloat(slS.value) || 0;
       if ($("c3dSv")) $("c3dSv").textContent = steer.toFixed(1);
-      draw();
+      draw({ modelOnly: true });
     });
     slS.addEventListener("change", () => { if (window.FRAME && window.FRAME.ready) sweep(); });
   }
@@ -7391,7 +7461,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     let h = '<table class="hp"><tr><th>硬点</th><th>x</th><th>y</th><th>z</th></tr>';
     for (const row of ROWS) {
       const p = shown(row[1], row[2]);
-      h += '<tr><td class="mono">' + row[0].replace(/^hp[ls]_/, '') + '</td>';
+      h += '<tr>' + window.HP_NAMES.cell('rear', row[0]);
       for (let i = 0; i < 3; i++) {
         h += '<td><input type="number" step="0.001" class="rin" data-k="' + row[0] +
           '" data-src="' + row[1] + '" data-kind="' + (row[2] || '') + '" data-i="' + i +
@@ -7691,10 +7761,10 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
           }
           if (cacheOk) { frameShown = R.frameCache.shown; }
           else {
-            const cap = R.fast ? 3500 : 50000, stride = TT.length > cap ? Math.ceil(TT.length / cap) : 1;
+            const cap = R.fast ? 3500 : 30000, stride = TT.length > cap ? TT.length / cap : 1;
             frameTris = [];
-            for (let i = 0; i < TT.length; i += stride) {
-              const t = TT[i], a = VV[t[0]], b2 = VV[t[1]], c = VV[t[2]];
+            for (let fi = 0; fi < TT.length; fi += stride) {
+              const t = TT[Math.floor(fi)], a = VV[t[0]], b2 = VV[t[1]], c = VV[t[2]];
               if (a && b2 && c) { frameTris.push([a, b2, c]); frameShown++; }
             }
           }
@@ -10102,8 +10172,9 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     if (t) t.addEventListener('input', () => {
       R.tilt = +t.value;
       const v = $('r3dTv'); if (v) v.textContent = R.tilt.toFixed(1);
-      drawR3D();
+      drawR3D({ modelOnly: true });
     });
+    if (t) t.addEventListener('change', () => drawR3D());
     /* ⑥ 页侧倾扫描幅度：0…2°，0.1 步长，默认 1.5；改完立即重算数值卡、柱图与 RC vs 轮跳卡 */
     ['rKHeave', 'rKRoll'].forEach(id => { const e = $(id); if (e) e.addEventListener('input', () => { try { renderRoll(); renderKPI(); renderRearChg(); } catch (e2) {} }); });
     const bb1 = $('rBtnBase'); if (bb1 && !bb1._b) { bb1._b = 1; bb1.addEventListener('click', rearSetBase); }
@@ -10202,7 +10273,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
           const yaw = v[0] + dx * 0.572958, pitch = Math.max(-85, Math.min(85, v[1] + dy * 0.458366));
           R.view = [isFinite(yaw) ? yaw : v[0], isFinite(pitch) ? pitch : v[1]];
         }
-        drawR3D();
+        if (!cv._raf) cv._raf = requestAnimationFrame(() => { cv._raf = 0; drawR3D(); });
       });
       const endPtr = e => {
         ptrs.delete(e.pointerId);
@@ -11353,6 +11424,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       '<button id="rdCfgExp" title="把当前硬点、参数、⑩ 目标与权重、⑫ 载荷存成 JSON">导出配置 (.json)</button>' +
       '<button id="rdAdamsHpExp" title="下载 Adams 硬点 .cmd，Adams 里 F2 读入执行">导出 Adams 硬点 (.cmd)</button>' +
       '<button id="rdCatiaHpExp" title="生成 CATIA VBA 宏，在当前 Part 的 FSAE_Hardpoints 几何图形集中创建命名硬点（mm）">导出 CATIA 点 (.catvbs)</button>' +
+      '<button id="rdHpNameReset" title="硬点名称恢复默认">恢复默认名</button>' +
       '<button id="rdCfgImp" title="从 JSON 文件恢复输入（先校验版本与字段）">导入配置</button>' +
       '<button id="rdUndo" disabled title="没有可撤销的操作">撤销</button>' +
       '<input type="file" id="rdCfgFile" accept=".json,application/json" style="display:none">' +
@@ -11446,13 +11518,16 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     var ro = ' readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"';
     var RD_UI_KEYS = ['damper_lower', 'damper_upper', 'lca_f', 'lca_o', 'lca_r', 'prod_outer',
                       'tr_i', 'tr_o', 'uca_f', 'uca_o', 'uca_r', 'wc'];   // Adams 顺序（仅 UI）
+    var RD_DEF = { damper_lower:'hpl_damper_lower', damper_upper:'hpl_damper_upper', lca_f:'hpl_lca_front',
+      lca_o:'hpl_lca_outer', lca_r:'hpl_lca_rear', prod_outer:'hpl_prod_outer', tr_i:'hpl_tierod_inner',
+      tr_o:'hpl_tierod_outer', uca_f:'hpl_uca_front', uca_o:'hpl_uca_outer', uca_r:'hpl_uca_rear', wc:'hpl_wc' };
     t.innerHTML = '<table class="hp"><tr><th>硬点</th><th>x</th><th>y</th><th>z</th></tr>' +
       '<tr><td>弹簧长度 Ld</td><td colspan="3">' +
       '<input type="number" step="0.001" id="rdLd" value="' + f(S.par.Ld) + '"></td></tr>' +
       RD_UI_KEYS.map(function (k) {
-        return '<tr><td>' + LNAME[k] +
-          '' +
-          (k === 'damper_lower' ? ' <span class="dim">自动</span>' : '') + '</td>' +
+        return '<tr>' + window.HP_NAMES.cell('direct', RD_DEF[k],
+          (k === 'damper_lower' ? ' <span class="dim">自动</span>' : '') +
+          (k === 'tr_i' ? ' <span class="dim">束角拉杆</span>' : '')) +
           [0, 1, 2].map(function (j) {
             return '<td><input type="number" step="0.001" data-rdk="' + k + '" data-rdj="' + j +
               '" value="' + f(S.hp[k][j]) + '"' + (k === 'damper_lower' ? ro : '') + '></td>';
@@ -11542,7 +11617,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
         if (isFinite(fv)) { ensureExtra(); S.load.manual = 1; S.load[id.slice(2)] = fv; save(); renderForce(); }
         return;
       }
-      if (id === 'rd3dT') { V3.travel = +el.value; $('rd3dTv').textContent = V3.travel.toFixed(1); draw3d(); return; }
+      if (id === 'rd3dT') { V3.travel = +el.value; $('rd3dTv').textContent = V3.travel.toFixed(1); draw3d({ modelOnly: true }); return; }
       if (el.dataset && el.dataset.rdtg) {
         var tv2 = el.value === '' ? null : parseFloat(el.value);
         S.opt.tg = S.opt.tg || {};
@@ -11608,7 +11683,9 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     var dpr = window.devicePixelRatio || 1;
     var W = Math.max(cv.clientWidth || 600, 320), H = hCss || cv.clientHeight || 300;
     cv.style.height = H + 'px';
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
     var g = cv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
@@ -11950,11 +12027,11 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     var frameTris = null;
     if (cacheOk) { frameTotal = V3.frameCache.total; frameShown = V3.frameCache.shown; }
     else if (frameReady) {
-      var cap = V3.fast ? 3500 : 50000;
-      var stride = frameTotal > cap ? Math.ceil(frameTotal / cap) : 1;
+      var cap = V3.fast ? 3500 : 30000;
+      var stride = frameTotal > cap ? frameTotal / cap : 1;
       frameTris = [];
-      for (var i = 0; i < frameTotal; i += stride) {
-        var t = TT[i], a = VV[t[0]], b = VV[t[1]], d2 = VV[t[2]];
+      for (var fi = 0; fi < frameTotal; fi += stride) {
+        var t = TT[Math.floor(fi)], a = VV[t[0]], b = VV[t[1]], d2 = VV[t[2]];
         if (a && b && d2) { frameTris.push([a, b, d2]); frameShown++; }
       }
     }
@@ -12153,7 +12230,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       ' · camber ' + f(right.m.camber, 2) + '° · toe ' + f(right.m.toe, 2) + '°' +
       ' · RC ' + f(right.rc, 1) + ' mm · MR ' + f(R.r0.mr, 4) + ' · Ld ' + f(right.Ld, 1) + ' mm';
     return { total: frameTotal, shown: frameShown, modelOnly: modelOnly, cacheOk: cacheOk, base: base,
-             cap: V3.fast ? 3500 : 50000 };
+             cap: V3.fast ? 3500 : 30000 };
   }
   function bind3dPointer() {
     var cv = $('rdCv3d'); if (!cv || cv._rdBound) return;
@@ -12187,7 +12264,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
         V3.yaw += dx * 0.572958;
         V3.pitch = Math.max(-85, Math.min(85, V3.pitch + dy * 0.458366));
       }
-      V3.fast = true; draw3d();
+      V3.fast = true; if (!cv._raf) cv._raf = requestAnimationFrame(function(){ cv._raf = 0; draw3d(); });
     });
     var end = function (e) {
       ptrs.delete(e.pointerId);
@@ -12877,7 +12954,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       if (Array.isArray(v) && pr[2] === 'mirBC' && ctr) v = [v[0], -v[1], 2 * ctr[2] - v[2]];
       if (!Array.isArray(v) || v.length !== 3 || !v.every(function (x) { return isFinite(+x); }))
         throw new Error('硬点 ' + pr[0] + ' 数据无效');
-      out.push([pr[0], +v[0], +v[1], +v[2]]);
+      out.push([window.HP_NAMES ? HP_NAMES.exportName(mode, pr[0]) : pr[0], +v[0], +v[1], +v[2]]);
     });
     out.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
     return out;

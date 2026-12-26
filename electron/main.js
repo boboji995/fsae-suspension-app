@@ -33,6 +33,11 @@ function registerAppProtocol() {
   });
 }
 
+/* Canvas 2D 车架网格靠 GPU 光栅化才流畅（网页版 Chrome 默认开，Electron 需显式开） */
+app.commandLine.appendSwitch("enable-gpu-rasterization");
+app.commandLine.appendSwitch("enable-zero-copy");
+app.commandLine.appendSwitch("ignore-gpu-blocklist");
+
 const RELEASES_URL = "https://github.com/boboji995/fsae-suspension-app/releases/latest";
 let mainWindow = null;
 
