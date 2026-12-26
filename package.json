@@ -13,8 +13,8 @@
       "allowToChangeInstallationDirectory": true,
       "oneClick": false,
       "deleteAppDataOnUninstall": true,
-      "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico"
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico"
     },
     "productName": "FSAE悬架App",
     "win": {
@@ -22,7 +22,7 @@
         "nsis",
         "portable"
       ],
-      "icon": "build/icon.ico"
+      "icon": "icon.ico"
     },
     "publish": null
   },
