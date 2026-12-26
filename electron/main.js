@@ -1,6 +1,37 @@
-const { app, BrowserWindow, dialog, shell } = require("electron");
+const { app, BrowserWindow, dialog, shell, protocol } = require("electron");
 const path = require("path");
+const fs = require("fs");
 const https = require("https");
+
+/* 页面仍走 file://（保住既有 localStorage/IndexedDB 里的硬点与车架），
+   但 Chromium 禁止 file:// 页面 fetch 本地文件，occt 的 .wasm 因此加载失败
+   且 Emscripten abort 后 Promise 永不 settle，表现为选 STP 后毫无反应。
+   故注册 app:// 协议只供 www 目录静态文件（主要是 vendor/*.wasm）fetch，
+   带 CORS 头放行 file:// 页面的跨源读取。 */
+protocol.registerSchemesAsPrivileged([
+  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+]);
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+  ".wasm": "application/wasm", ".json": "application/json", ".png": "image/png",
+  ".ico": "image/x-icon", ".svg": "image/svg+xml", ".txt": "text/plain" };
+function registerAppProtocol() {
+  const wwwRoot = path.join(__dirname, "..", "www");
+  protocol.handle("app", async (req) => {
+    try {
+      const rel = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, "");
+      const file = path.normalize(path.join(wwwRoot, rel));
+      if (!file.startsWith(wwwRoot + path.sep)) return new Response("forbidden", { status: 403 });
+      const data = await fs.promises.readFile(file);
+      return new Response(data, { headers: {
+        "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
+        "Access-Control-Allow-Origin": "*",
+      } });
+    } catch (e) {
+      return new Response("not found: " + req.url, { status: 404,
+        headers: { "Access-Control-Allow-Origin": "*" } });
+    }
+  });
+}
 
 const RELEASES_URL = "https://github.com/boboji995/fsae-suspension-app/releases/latest";
 let mainWindow = null;
@@ -114,6 +145,7 @@ function setupAutoUpdate() {
 }
 
 app.whenReady().then(() => {
+  registerAppProtocol();
   createWindow();
   setTimeout(setupAutoUpdate, 3000);
 });

@@ -720,7 +720,7 @@
           <input type="file" id="fMesh" accept=".json"></div>
         <div class="row"><label style="min-width:150px">② STEP 车架（.stp 自动转网格）</label>
           <input type="file" id="fStep" accept=".stp,.step"></div>
-        <div class="row"><button id="btnDemoFr">导入示例车架</button>
+        <div class="row"><button id="btnDemoFr">导入内置车架（27-body）</button>
           <button id="btnClrFr">清空车架</button></div>
         <div class="note">打包版可直接导入 .stp 自动转三角网格；转换失败时回退点云近似（不能用于距离判定）。网格 JSON 仍可导入。</div>
         <div id="frInfo" class="note" style="margin-top:6px">未导入车架。</div>
@@ -3842,7 +3842,7 @@ $("btnEx").addEventListener("click", () => {
   }
 
   /* ---------- 示例车架（几根管子，测试/演示） ---------- */
-  window.frameDemoLoad = () => { FR._userLoaded = true; demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad(); };
+  window.frameDemoLoad = () => { FR._userLoaded = true; if (!loadBuiltinFrame()) demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad(); };
   function demoFrame() {
     const V = [], T = [];
     const tube = (a, b, r, n) => {
@@ -3950,6 +3950,18 @@ $("btnEx").addEventListener("click", () => {
       const X = v => ox + pad + (v - lo[0]) * sx2, Y = v => H - pad - (v - lo[1]) * sy2;
       g.strokeStyle = "#dfe6ee"; g.strokeRect(ox + 2, 2, w - 4, H - 4);
       g.fillStyle = "#8a97a6"; g.font = "10px Consolas"; g.fillText(lbl, ox + 6, 14);
+      if (FR.kind === "mesh" && FR.T && FR.T.length) {
+        /* 画三角边看管线轮廓（只画顶点是稀疏散点）；抽样上限 14000 面/视图 */
+        const tStep = Math.max(1, Math.ceil(FR.T.length / 14000));
+        g.strokeStyle = "rgba(46,107,158,.28)"; g.lineWidth = 0.6; g.beginPath();
+        for (let i = 0; i < FR.T.length; i += tStep) {
+          const t = FR.T[i], a = pts[t[0]], b2 = pts[t[1]], c2 = pts[t[2]];
+          if (!a || !b2 || !c2) continue;
+          g.moveTo(X(a[ax]), Y(a[ay])); g.lineTo(X(b2[ax]), Y(b2[ay]));
+          g.lineTo(X(c2[ax]), Y(c2[ay])); g.closePath();
+        }
+        g.stroke();
+      }
       g.fillStyle = "rgba(46,107,158,.35)";
       const step = Math.max(1, Math.floor(pts.length / 9000));
       for (let i = 0; i < pts.length; i += step) g.fillRect(X(pts[i][ax]) - 0.6, Y(pts[i][ay]) - 0.6, 1.2, 1.2);
@@ -4018,28 +4030,41 @@ $("btnEx").addEventListener("click", () => {
     if (fs) fs.addEventListener("change", async e => {
       const f = e.target.files[0]; if (!f) return;
       const t0 = performance.now();
+      const info = $("frInfo");
+      const setStatus = (msg) => { if (info) info.innerHTML = "<b>" + msg + "</b>（文件：" + f.name +
+        "，" + (f.size / 1048576).toFixed(1) + " MB）"; };
+      fs.disabled = true;
+      setStatus("正在导入 STEP…");
+      await new Promise(r => setTimeout(r, 30));   // 先让状态画出来
       try {
-        if (window.convertStepToMesh) {
-          const mesh = await window.convertStepToMesh(await f.arrayBuffer());
-          FR._userLoaded = true; FR.buildMesh(mesh.verts, mesh.tris);
-          FR.meta = { name: f.name, savedAt: Date.now() }; FR.persistNote = "保存中…"; afterLoad();
-          saveFramePersist(FR.meta, mesh.verts, mesh.tris).then(where => {
-            FR.persistNote = "已保存（" + where + "），刷新自动恢复"; renderFrameInfo();
-          }).catch(err => { FR.persistNote = "保存失败（" + err.message + "），刷新后需重新导入"; renderFrameInfo(); });
-          $("frInfo").innerHTML += `　（文件：${f.name}，STP→网格 ${mesh.tris.length} 面，${(performance.now() - t0).toFixed(0)} ms）`;
-          return;
-        }
-        throw new Error("STP 转换器未加载");
+        if (!window.convertStepToMesh) throw new Error("STP 转换器未加载（stp-converter.js 缺失）");
+        const mesh = await window.convertStepToMesh(await f.arrayBuffer(), setStatus);
+        setStatus("转换完成 " + mesh.tris.length + " 面，正在建网格…");
+        await new Promise(r => setTimeout(r, 30));
+        FR._userLoaded = true; FR.buildMesh(mesh.verts, mesh.tris);
+        FR.meta = { name: f.name, savedAt: Date.now() }; FR.persistNote = "保存中…"; afterLoad();
+        saveFramePersist(FR.meta, mesh.verts, mesh.tris).then(where => {
+          FR.persistNote = "已保存（" + where + "），刷新自动恢复"; renderFrameInfo();
+        }).catch(err => { FR.persistNote = "保存失败（" + err.message + "），刷新后需重新导入"; renderFrameInfo(); });
+        $("frInfo").innerHTML += `　（STP→网格 ${mesh.tris.length} 面 / ${mesh.verts.length} 顶点，${((performance.now() - t0) / 1000).toFixed(1)} s）`;
       } catch (convErr) {
         try {
           const r = parseSTEP(await f.text());
           if (!r.pts.length) throw new Error("未找到 CARTESIAN_POINT");
           FR._userLoaded = true; FR.buildCloud(r.pts); FR.meta = null; FR.persistNote = ""; afterLoad();
-          $("frInfo").innerHTML += `　（文件：${f.name}，网格转换失败已回退点云近似：${convErr.message}）`;
-        } catch (err) { alert("导入失败：" + err.message); }
+          $("frInfo").innerHTML += `　（<b style="color:#c0392b">网格转换失败，已回退点云近似，不能用于距离判定：${convErr.message}</b>）`;
+          alert("STEP 网格转换失败：" + convErr.message + "\n已回退点云近似（不能用于距离判定）。");
+        } catch (err) {
+          if (info) info.innerHTML = '<b style="color:#c0392b">STEP 导入失败：' + convErr.message +
+            "；点云回退也失败：" + err.message + "</b>（文件：" + f.name + "）";
+          alert("STEP 导入失败：" + convErr.message + "\n点云回退也失败：" + err.message);
+        }
+      } finally {
+        fs.disabled = false; fs.value = "";   // 清空以便重选同一文件能再次触发
       }
     });
-    if ($("btnDemoFr")) $("btnDemoFr").onclick = () => { FR._userLoaded = true; demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad(); };
+
+    if ($("btnDemoFr")) $("btnDemoFr").onclick = () => { FR._userLoaded = true; if (!loadBuiltinFrame()) demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad(); };
     if ($("btnClrFr")) $("btnClrFr").onclick = () => {
       FR._userLoaded = true; FR.clear();
       clearFramePersist().catch(err => alert("车架已清空，但清除保存失败：" + err.message));
@@ -5387,7 +5412,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     const VV = F ? (F.V || F.verts) : null, TT = F ? (F.T || F.tris) : null;
     if (F && F.ready && VV && TT && TT.length) { total = TT.length; }
     if (!skipFrame && F && F.ready && VV && TT && TT.length) {
-      const cap = FAST ? 3500 : 16000;
+      const cap = FAST ? 3500 : 50000;
       const stride = total > cap ? Math.ceil(total / cap) : 1;
       for (let i = 0; i < total; i += stride) {
         const t = TT[i];
@@ -7663,7 +7688,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
           }
           if (cacheOk) { frameShown = R.frameCache.shown; }
           else {
-            const cap = R.fast ? 3500 : 16000, stride = TT.length > cap ? Math.ceil(TT.length / cap) : 1;
+            const cap = R.fast ? 3500 : 50000, stride = TT.length > cap ? Math.ceil(TT.length / cap) : 1;
             frameTris = [];
             for (let i = 0; i < TT.length; i += stride) {
               const t = TT[i], a = VV[t[0]], b2 = VV[t[1]], c = VV[t[2]];
@@ -11922,7 +11947,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     var frameTris = null;
     if (cacheOk) { frameTotal = V3.frameCache.total; frameShown = V3.frameCache.shown; }
     else if (frameReady) {
-      var cap = V3.fast ? 3500 : 16000;
+      var cap = V3.fast ? 3500 : 50000;
       var stride = frameTotal > cap ? Math.ceil(frameTotal / cap) : 1;
       frameTris = [];
       for (var i = 0; i < frameTotal; i += stride) {
@@ -12125,7 +12150,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
       ' · camber ' + f(right.m.camber, 2) + '° · toe ' + f(right.m.toe, 2) + '°' +
       ' · RC ' + f(right.rc, 1) + ' mm · MR ' + f(R.r0.mr, 4) + ' · Ld ' + f(right.Ld, 1) + ' mm';
     return { total: frameTotal, shown: frameShown, modelOnly: modelOnly, cacheOk: cacheOk, base: base,
-             cap: V3.fast ? 3500 : 16000 };
+             cap: V3.fast ? 3500 : 50000 };
   }
   function bind3dPointer() {
     var cv = $('rdCv3d'); if (!cv || cv._rdBound) return;
