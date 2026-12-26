@@ -3998,7 +3998,8 @@ $("btnEx").addEventListener("click", () => {
   function hookFiles() {
     const fm = $("fMesh"), fs = $("fStep");
     if (fm) fm.addEventListener("change", e => {
-      const f = e.target.files[0]; if (!f) return;
+      const f = e.target.files[0]; e.target.value = "";   // 重置以便清空后重选同一文件能再次触发
+      if (!f) return;
       const rd = new FileReader();
       rd.onload = () => {
         try {
@@ -4067,6 +4068,8 @@ $("btnEx").addEventListener("click", () => {
     if ($("btnDemoFr")) $("btnDemoFr").onclick = () => { FR._userLoaded = true; if (!loadBuiltinFrame()) demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad(); };
     if ($("btnClrFr")) $("btnClrFr").onclick = () => {
       FR._userLoaded = true; FR.clear();
+      if ($("fMesh")) $("fMesh").value = "";
+      if ($("fStep")) $("fStep").value = "";
       clearFramePersist().catch(err => alert("车架已清空，但清除保存失败：" + err.message));
     };
     if ($("frD")) $("frD").addEventListener("change", renderFrameTable);
