@@ -7169,6 +7169,7 @@ window.GL3D = (function () {
     return { BL, BU, WC, CP, mem };
   }
 
+const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md||0);return Math.max(0,tot-(+v.ms||210))/4*9.81;}; /* 单角簧下重力 N */
   function compute(c) {
     const G = geom(), mem = G.mem, BL = G.BL, CP = G.CP, g0 = 9.81;
     const Wf = c.m * g0 * c.fr / 100 / 2;
@@ -7179,8 +7180,10 @@ window.GL3D = (function () {
     let Fz = Wf * c.az - c.m * ayE * g0 * c.h * ((c.share == null ? 50 : c.share) / 100) / c.t - c.m * axE * g0 * c.h / (2 * c.L);
     const FzRaw = Fz;
     Fz = Math.max(0, Fz);
-    const Fy = ayE * Fz;   // 假设：Fx/Fy 按有效 ax/ay 与 Fz 成比例
+    const Fy = ayE * Fz;   // 假设：Fx/Fy 按有效 ax/ay 与总胎荷成比例
     const Fx = -axE * Fz;
+    const FzTotal = Fz, unsW = unsprungW() * c.az;
+    Fz = Fz - unsW;   /* 杆件/推杆/弹簧只承载簧上部分：总胎荷扣单角簧下重力（×az） */
     /* 未知量 [下叉两腿, 上球头合力FU(3), 拉杆, 推杆(拉正)]；推杆装上叉臂，不直接作用于立柱，
        第7式=上叉臂绕枢轴力矩平衡。旧6杆模型把推杆力错加在立柱上。 */
     const solveN = (A, b) => {
@@ -7235,7 +7238,7 @@ window.GL3D = (function () {
     const BLv = sum2(0, 1), BUv = FU;
     const th = Math.acos(Math.min(1, Math.abs(mem[5].u[2]))) * 180 / Math.PI;
     const dir = v => { const L = len(v) || 1e-9; return `(${fx(v[0] / L, 2)}, ${fx(v[1] / L, 2)}, ${fx(v[2] / L, 2)})`; };
-    return { f, mem, Fx, Fy, Fz, FzRaw, demandG, gripScale, resF, resM, BLr: len(BLv), BUr: len(BUv), BLd: dir(BLv), BUd: dir(BUv), th, W: Wf };
+    return { f, mem, Fx, Fy, Fz, FzTotal, unsW, FzRaw, demandG, gripScale, resF, resM, BLr: len(BLv), BUr: len(BUv), BLd: dir(BLv), BUd: dir(BUv), th, W: Wf - unsprungW() };   /* 自检基准=簧上单轮载荷 */
   }
 
   function shareEff() {
@@ -7283,8 +7286,8 @@ window.GL3D = (function () {
           <td class="${v > 0 ? "ok" : "warn2"}">${t}</td>
           <td class="mono" style="text-align:left">x ${fx(v * m.u[0], 0)}<br>y ${fx(v * m.u[1], 0)}<br>z ${fx(v * m.u[2], 0)}</td></tr>`;
       });
-      r2 += `<tr><td>接地 Fz</td><td class="mono">${fx(R.Fz / 1000, 2)}</td><td class="ok">压</td>
-        <td class="mono" style="text-align:left">x 0<br>y 0<br>z ${fx(R.Fz, 0)}</td></tr>`;
+      r2 += `<tr><td>接地 Fz（总）</td><td class="mono">${fx(R.FzTotal / 1000, 2)}</td><td class="ok">压</td>
+        <td class="mono" style="text-align:left">x 0<br>y 0<br>z ${fx(R.FzTotal, 0)}（杆件按簧上 ${fx(R.Fz,0)}，扣簧下 ${fx(R.unsW,0)}）</td></tr>`;
       if (Math.abs(R.Fy) > 1) r2 += `<tr><td>侧向 Fy</td><td class="mono">${fx(Math.abs(R.Fy) / 1000, 2)}</td>
         <td class="${R.Fy > 0 ? "ok" : "warn2"}">${R.Fy > 0 ? "内" : "外"}</td><td class="mono" style="text-align:left">x 0<br>y ${fx(R.Fy, 0)}<br>z 0</td></tr>`;
       $("ldForceTbl").innerHTML = `<table class="tbl2"><tr><th>杆件</th><th>F kN</th><th>拉/压</th><th>分力 N</th></tr>${r2}</table>`;
@@ -7304,10 +7307,10 @@ window.GL3D = (function () {
         : `<div class="note" style="margin-bottom:8px">Fx / Fy 按 ax / ay 需求计算（需求 ${fx(R.demandG, 2)} g ≤ μ = ${fx(c.mu, 2)}）。</div>`));
     $("ldSum").innerHTML = gripNote + `
       <div class="kpirow">
-        <div class="kpi"><div class="kl">轮荷 Fz</div><div class="kv2b">${fx(R.Fz, 1)}<b> N</b></div><div class="kd">含载荷转移与冲击</div></div>
+        <div class="kpi"><div class="kl">轮荷 Fz（总）</div><div class="kv2b">${fx(R.FzTotal, 1)}<b> N</b></div><div class="kd">杆件/弹簧按簧上 ${fx(R.Fz,0)} N（扣簧下 ${fx(R.unsW,0)} N）</div></div>
         <div class="kpi"><div class="kl">Fx / Fy</div><div class="kv2b">${fx(R.Fx, 0)} / ${fx(R.Fy, 0)}<b> N</b></div><div class="kd">正 = +x 后 / +y 内</div></div>
         <div class="kpi"><div class="kl">推杆力</div><div class="kv2b">${fx(Math.abs(R.f[5]), 0)}<b> N</b></div><div class="kd">${R.f[5] > 0 ? "拉" : "压"}；= 弹簧力（直推）</div></div>
-        <div class="kpi"><div class="kl">虚功弹簧力 F_s = F_z · MR</div><div class="kv2b">${fx(Math.abs(R.Fz) * ((window.APP && window.APP.RES && window.APP.RES.derived.mr0) || NaN), 0)}<b> N</b></div><div class="kd">MR = 轮跳/减震器=${fx(window.APP && window.APP.RES ? window.APP.RES.derived.mr0 : NaN, 4)}</div></div>
+        <div class="kpi"><div class="kl">虚功弹簧力 F_s = 簧上F_z · MR</div><div class="kv2b">${fx(Math.abs(R.Fz) * ((window.APP && window.APP.RES && window.APP.RES.derived.mr0) || NaN), 0)}<b> N</b></div><div class="kd">MR = 轮跳/减震器=${fx(window.APP && window.APP.RES ? window.APP.RES.derived.mr0 : NaN, 4)}</div></div>
         <div class="kpi"><div class="kl">下球头合力</div><div class="kv2b">${fx(R.BLr, 0)}<b> N</b></div><div class="kd">方向 ${R.BLd}</div></div>
         <div class="kpi"><div class="kl">上球头合力</div><div class="kv2b">${fx(R.BUr, 0)}<b> N</b></div><div class="kd">方向 ${R.BUd}</div></div>
       </div>
@@ -10401,7 +10404,9 @@ window.GL3D = (function () {
     const Fz = parseFloat(($('rFz') || {}).value), Fy = parseFloat(($('rFy') || {}).value) || 0,
           Fx = parseFloat(($('rFx') || {}).value) || 0;
     const FzL = R.forceManual ? (isFinite(Fz) ? Fz : 0) : (R.cornerLoads ? R.cornerLoads.FzL : Fz);
-    const o = rForceSolve(isFinite(Fz) ? Fz : 0, Fy, Fx, FzL);
+    const _v = window.__vehState || {}, _tot = (+_v.m || 250) + (+_v.md || 0);
+    const unsW = Math.max(0, _tot - (+_v.ms || 210)) / 4 * 9.81 * ((R.cornerLoads && R.cornerLoads.az) || 1);
+    const o = rForceSolve((isFinite(Fz) ? Fz : 0) - unsW, Fy, Fx, (isFinite(FzL) ? FzL : 0) - unsW); /* 扣簧下，弹簧/杆件只承载簧上 */
     if (!o) { box.innerHTML = '<div class="note">求解失败：检查硬点。</div>'; return; }
     const nf = v => (isFinite(v) ? v : 0);
     const tc = v => v >= 0 ? '拉' : '压';
@@ -10425,7 +10430,7 @@ window.GL3D = (function () {
         '<td><div class="bar"><i style="width:' + w + '%;background:' + (vv < 0 ? '#1c7ed6' : '#d9480f') + '"></i></div></td></tr>';
     }
     h += '</tbody></table>';
-    h += '<div class="note" style="margin-top:8px">右后 Fz <b>' + rF2(Fz) + ' N</b> · 左后 Fz <b>' + rF2(o.FzL) + ' N</b>' +
+    h += '<div class="note" style="margin-top:8px">右后 Fz（总） <b>' + rF2(Fz) + ' N</b> · 左后 Fz（总） <b>' + rF2(FzL) + ' N</b> · 杆件/弹簧扣簧下 ' + rF2(unsW) + ' N' +
       (R.forceManual ? '（手填，左轮按右轮同载，斜置增量为 0）' : '（整车参数回填）') +
       '；r横 ' + (isFinite(o.mrH) ? o.mrH.toFixed(4) : '—') + ' · r斜 ' + (isFinite(o.mrR) ? o.mrR.toFixed(4) : '—') +
       '。自检 ΣF ' + nf(o.maxF).toExponential(1) + ' N，ΣM ' + nf(o.maxM).toExponential(1) +
@@ -10435,10 +10440,10 @@ window.GL3D = (function () {
     if (sumEl) {
       const kpiF = (n, v, hint) => '<div class="kpi"><div class="kl">' + n + '</div><div class="kv2b">' + v + '</div><div class="kd">' + hint + '</div></div>';
       sumEl.innerHTML = '<div class="kpirow">' +
-        kpiF('轮荷 Fz（右后）', rF2(Fz) + '<b> N</b>', '左后 ' + rF2(o.FzL) + ' N') +
+        kpiF('轮荷 Fz（右后，总）', rF2(Fz) + '<b> N</b>', '左后总 ' + rF2(FzL) + ' N；杆件/弹簧扣簧下 ' + rF2(unsW) + ' N') +
         kpiF('Fx / Fy', rF2(Fx) + ' / ' + rF2(Fy) + '<b> N</b>', '纵向 / 侧向') +
         kpiF('推杆力', rF2(Math.abs(o.push)) + '<b> N</b>', (o.push > 0 ? '拉' : '压') + '；固连 UCA') +
-        kpiF('横置弹簧（压为正）', rF2(o.fsHeave) + '<b> N</b>', '(Fz右+Fz左)/r横') +
+        kpiF('横置弹簧（压为正）', rF2(o.fsHeave) + '<b> N</b>', '(簧上Fz右+簧上Fz左)/r横') +
         kpiF('斜置弹簧增量（压为正）', rF2(Math.abs(o.fsRoll) < 0.05 ? 0 : o.fsRoll) + '<b> N</b>', '预紧 1141 N 未计入') +
         kpiF('下/上球头合力', rF2(o.lowMag) + ' / ' + rF2(o.upMag) + '<b> N</b>', '合力不分拉压') + '</div>' +
         '<div class="assert"><div class="ah">自检</div>' +
@@ -13325,7 +13330,10 @@ window.GL3D = (function () {
       var el = $('rd' + k);
       if (el && document.activeElement !== el) el.value = S.load[k];
     });
-    var F = [S.load.Fx, S.load.Fy, S.load.Fz], hp = S.hp, R = res();
+    var _v2 = window.__vehState || {}, _tot2 = (+_v2.m || 250) + (+_v2.md || 0);
+    var unsW = Math.max(0, _tot2 - (+_v2.ms || 210)) / 4 * 9.81 * (+S.load.az || 1);
+    var FzLink = S.load.Fz - unsW;   /* 杆件/推杆/弹簧只承载簧上：总胎荷扣单角簧下 */
+    var F = [S.load.Fx, S.load.Fy, FzLink], hp = S.hp, R = res();
     var BL = hp.lca_o, BU = hp.uca_o, CP = R.r0.cp;
     var mem = [
       { n: '下叉臂（前）', p: BL, u: unit(sub(hp.lca_f, BL)) },
@@ -13366,7 +13374,7 @@ window.GL3D = (function () {
       ['束角拉杆', sol[5], hp.tr_o, hp.tr_i], ['推杆', sol[6], hp.prod_outer, hp.damper_lower]
     ];
     var mx = Math.max.apply(null, rows.map(function (r) { return Math.abs(r[1]); }).concat([1]));
-    var vw = S.load.Fz * R.r0.mr;
+    var vw = FzLink * R.r0.mr;
     box.innerHTML = '<table class="tbl2"><tr><th>杆件</th><th>轴力 N</th><th>拉/压</th><th></th><th>杆长</th><th>相对量级</th></tr>' +
       rows.map(function (r) {
         return '<tr><td>' + r[0] + '</td><td class="mono">' + f(r[1], 0) + '</td>' +
@@ -13411,15 +13419,15 @@ window.GL3D = (function () {
       (VL.capped ? '<div class="warnbox" style="margin-bottom:8px">摩擦圆超限，Fx/Fy 已缩放。</div>'
         : '<div class="note" style="margin-bottom:8px">Fx / Fy 按 ax / ay 需求计算（μ = ' + f(S.load.mu, 2) + '）。</div>') +
       '<div class="kpirow">' +
-      '<div class="kpi"><div class="kl">轮荷 Fz</div><div class="kv2b">' + f(S.load.Fz, 1) + '<b> N</b></div><div class="kd">含载荷转移与冲击</div></div>' +
+      '<div class="kpi"><div class="kl">轮荷 Fz（总）</div><div class="kv2b">' + f(S.load.Fz, 1) + '<b> N</b></div><div class="kd">杆件/弹簧按簧上 ' + f(FzLink,0) + ' N（扣簧下 ' + f(unsW,0) + ' N）</div></div>' +
       '<div class="kpi"><div class="kl">Fx / Fy</div><div class="kv2b">' + f(S.load.Fx, 0) + ' / ' + f(S.load.Fy, 0) + '<b> N</b></div><div class="kd">正 = +x 后 / +y 内</div></div>' +
       '<div class="kpi"><div class="kl">推杆力</div><div class="kv2b">' + f(Math.abs(sol[6]), 0) + '<b> N</b></div><div class="kd">' + (sol[6] > 0 ? '拉' : '压') + '；= 弹簧力（直推）</div></div>' +
-      '<div class="kpi"><div class="kl">虚功弹簧力 F_s = F_z · MR</div><div class="kv2b">' + f(Math.abs(vw), 0) + '<b> N</b></div><div class="kd">MR = 轮跳/减震器=' + f(R.r0.mr, 4) + '</div></div>' +
+      '<div class="kpi"><div class="kl">虚功弹簧力 F_s = 簧上F_z · MR</div><div class="kv2b">' + f(Math.abs(vw), 0) + '<b> N</b></div><div class="kd">MR = 轮跳/减震器=' + f(R.r0.mr, 4) + '</div></div>' +
       '<div class="kpi"><div class="kl">下球头合力</div><div class="kv2b">' + f(len(BLv), 0) + '<b> N</b></div><div class="kd">方向 ' + dirS(BLv) + '</div></div>' +
       '<div class="kpi"><div class="kl">上球头合力</div><div class="kv2b">' + f(len(FU), 0) + '<b> N</b></div><div class="kd">方向 ' + dirS(FU) + '</div></div></div>' +
       '<div class="assert"><div class="ah">自检</div>' +
       '<div>① 六元平衡残差：|ΣF| = ' + resF.toExponential(1) + ' N，|ΣM| = ' + resM.toExponential(1) + ' N·mm ' + okS(resF < 1e-6 && resM < 1e-6) + '</div>' +
-      '<div>② 推杆力 vs 虚功 Fz·MR：' + f(Math.abs(sol[6]), 0) + ' vs ' + f(Math.abs(vw), 0) + ' N' +
+      '<div>② 推杆力 vs 虚功 簧上Fz·MR：' + f(Math.abs(sol[6]), 0) + ' vs ' + f(Math.abs(vw), 0) + ' N' +
       (Math.abs(S.load.Fy) < 1 && Math.abs(S.load.Fx) < 1 ? ' ' + okS(Math.abs(Math.abs(sol[6]) - Math.abs(vw)) < Math.max(2, Math.abs(vw) * 0.02)) : '（虚功对比仅 Fz 工况）') + '</div>' +
       '<div>③ 每角 ΣFz = ' + f(VL.corners.FL + VL.corners.FR + VL.corners.RL + VL.corners.RR, 0) + ' N，总重 ' + f(VL.W, 0) + ' N ' +
       okS(Math.abs(VL.corners.FL + VL.corners.FR + VL.corners.RL + VL.corners.RR - VL.W * (+S.load.az || 1)) < 1) + '</div>' +
