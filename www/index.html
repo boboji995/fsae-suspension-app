@@ -501,8 +501,13 @@
   /* ---- 优化页窄窗 / 结果表横滚 / Adams 前缀对话框（Electron 无 prompt） ---- */
   .tblwrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
   .tblwrap>table{min-width:560px}
-  #optOut,#cmpTbl,#cmpDist,#rdOptJudge{overflow-x:auto;max-width:100%}
-  #optOut>table,#cmpTbl>table,#cmpDist>table{min-width:560px}
+  #cmpTbl,#cmpDist{overflow-x:auto;max-width:100%}
+  #cmpTbl>table,#cmpDist>table{min-width:560px}
+  /* 优化结果表：同前悬全部显示，不横向滑动（列宽固定、长文换行） */
+  #optOut,#rOptJudge,#rdOptJudge{overflow-x:visible;max-width:100%}
+  #optOut>table,#rOptJudge>table,#rdOptJudge table{table-layout:fixed;width:100%;min-width:0}
+  #optOut th,#optOut td,#rOptJudge th,#rOptJudge td,#rdOptJudge th,#rdOptJudge td{white-space:normal;word-break:break-word;padding:4px 5px}
+  #optOut th:first-child,#optOut td:first-child,#rOptJudge th:first-child,#rOptJudge td:first-child,#rdOptJudge th:first-child,#rdOptJudge td:first-child{width:34%}
   .card{min-width:0}
   .optbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .dlgmask{position:fixed;inset:0;background:rgba(16,36,58,.45);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
@@ -1011,8 +1016,8 @@
   <section class="page" id="pg-r-fv">
     <div class="card">
       <h2>正视图（y–z，右轮；左侧为外）</h2>
-      <canvas id="cvRFv" style="width:100%;height:560px;display:block;background:#fff;border:1px solid var(--line);border-radius:8px"></canvas>
-      <div class="note" id="iRFv">…</div>
+      <canvas id="cvRFv" height="700" style="width:100%;height:700px;display:block;background:#fff;border:1px solid var(--line);border-radius:8px"></canvas>
+      <div class="note" style="margin-top:6px"><b>RC / scrub</b>：速度瞬心 + CP 下沉（Fz/kt）；RC 含轮胎压缩，为参考值，具体以 Adams 数据为准。</div><div class="note" id="iRFv">…</div>
       <div class="note" id="rTireClrFv" style="margin-top:6px"></div>
     </div>
   </section>
@@ -1020,8 +1025,8 @@
   <section class="page" id="pg-r-sv">
     <div class="card">
       <h2>侧视图（x–z，右轮）— 抗后蹲</h2>
-      <canvas id="cvRSv" style="width:100%;height:520px;display:block;background:#fff;border:1px solid var(--line);border-radius:8px"></canvas>
-      <div class="note" id="iRSv">…</div>
+      <canvas id="cvRSv" height="700" style="width:100%;height:700px;display:block;background:#fff;border:1px solid var(--line);border-radius:8px"></canvas>
+      <div id="rSvKpi" class="kpis" style="margin-top:10px"></div><div class="note" id="iRSv" style="margin-top:8px">…</div>
     </div>
   </section>
 
@@ -1084,15 +1089,16 @@
     <div class="card" style="margin-top:10px"><div class="cardhead"><h2>最近一次优化 · 摘要</h2>
       <button id="rCmpApply" title="应用优化解（可撤销）">应用优化解</button></div>
       <div id="rCmpSum" class="note">尚未运行优化。</div></div>
-    <div class="card">
-      <h2>优化后几何（实线 = 优化后 · 灰虚线 = 优化前 · 红圈 = 设计变量位移 &gt; 0.5 mm）</h2>
+    <div class="card" style="margin-top:10px">
+      <div class="cardhead"><h2>优化后几何（实线 = 优化后 · 灰虚线 = 优化前 · 红圈 = 位移 &gt; 0.5 mm）</h2>
+        <button id="rCmpPng" title="把两张视图合成一张 PNG 下载">导出 PNG</button></div>
       <div id="rCmpDisp" class="note" style="margin:2px 0 6px"></div>
-      <div style="display:flex;gap:12px;margin-top:6px">
-        <canvas id="rCmpF" style="width:50%;height:330px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>
-        <canvas id="rCmpS" style="width:50%;height:330px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>
+      <div class="grid2w">
+        <div><canvas id="rCmpF" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>
+          <div class="note" style="text-align:center;margin-top:2px">正视图（y–z，右轮；左侧为外）</div></div>
+        <div><canvas id="rCmpS" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>
+          <div class="note" style="text-align:center;margin-top:2px">侧视图（x–z，右轮）</div></div>
       </div>
-      <div class="row" style="margin-top:8px"><button id="rCmpPng">导出 PNG</button>
-        <span class="dim"></span></div>
     </div>
     <div class="grid2w" style="margin-top:10px">
       <div class="card"><h2>表1 · 硬点新旧对比</h2><div id="rCmp1" style="overflow:auto"></div></div>
@@ -1101,18 +1107,34 @@
   </section>
 
   <section class="page" id="pg-r-force">
-    <div class="card">
-      <h2>单角载荷（右后）</h2>
-      <div class="note" style="margin:4px 0 2px">未经 Adams 对标；拉正压负（弹簧压为正，单独标注）。推杆固连 UCA，走上叉臂枢轴力矩；横/斜双弹簧按左右轮胎荷模态分解，斜置预紧 1141 N（Adams）只标注不计入增量。接地点含 camber 横移。</div>
-      <div class="row" style="margin-top:6px">
-        <label style="min-width:94px">接地 Fz N（右后）</label><input id="rFz" type="number" step="10" value="458.7">
-        <label style="min-width:70px">侧向 Fy N</label><input id="rFy" type="number" step="10" value="0">
-        <label style="min-width:70px">纵向 Fx N</label><input id="rFx" type="number" step="10" value="0">
-        <button id="rForceRun" class="primary">重算</button>
-        <button id="rForceSync" title="按前悬⑫整车参数/工况（ld*）重算右后单角 Fz/Fy/Fx 并回填">按整车参数</button>
-        <span class="dim" id="rForceSrc">Fz/Fy/Fx 由整车参数回填，手改后不再自动覆盖</span>
+    <div class="grid3">
+      <div class="card">
+        <h2>整车参数 / 工况（单角：右后）</h2>
+        <div class="kv2">
+          <label>接地 Fz（右后）</label><input id="rFz" type="number" step="10" value="458.7"><span>N</span>
+          <label>侧向 Fy</label><input id="rFy" type="number" step="10" value="0"><span>N</span>
+          <label>纵向 Fx</label><input id="rFx" type="number" step="10" value="0"><span>N</span>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="rForceRun" class="primary">重算</button>
+          <button id="rForceSync" title="按整车参数/工况重算右后单角 Fz/Fy/Fx 并回填">按整车参数</button>
+        </div>
+        <div class="dim" id="rForceSrc" style="margin-top:6px">Fz/Fy/Fx 由整车参数回填，手改后不再自动覆盖</div>
+        <div class="note" style="margin-top:8px"><b>未经 Adams 对标</b>；拉正压负（弹簧压为正，单独标注）。推杆固连 UCA，走上叉臂枢轴力矩；横/斜双弹簧按左右轮胎荷模态分解，斜置预紧 1141 N（Adams）只标注不计入增量。接地点含 camber 横移。</div>
       </div>
-      <div id="rForceOut" style="margin-top:8px">…</div>
+      <div class="card"><h2>杆件受力（单角）</h2><div id="rForceOut">…</div></div>
+      <div class="card"><h2>每角汇总 / 自检</h2><div id="rForceSum">…</div></div>
+    </div>
+    <div class="card">
+      <div class="cardhead"><h2>正视图 · 受力箭头</h2>
+        <label class="chk"><input type="checkbox" id="rLdColor" checked> 红 = 拉，蓝 = 压</label></div>
+      <div class="ldrow">
+        <div class="ldcv"><canvas id="cvRForce" height="640" style="width:100%;height:640px;display:block"></canvas></div>
+        <div class="ldforce">
+          <h2>杆件受力表 <span id="rForceCase" class="mono" style="font-weight:400;color:#64748b;font-size:11px"></span></h2>
+          <div id="rForceTbl"></div>
+        </div>
+      </div>
     </div>
     <div class="card" style="margin-top:10px">
       <div class="cardhead"><h2>载荷转移 / 轴荷分配</h2></div>
@@ -1152,8 +1174,6 @@
         <div id="rOptJudge" class="note">运行后显示。</div>
       </div>
     </div>
-    <div class="card" style="margin-top:10px"><h2>表1 · 硬点新旧对比</h2><div id="rOptTab1" style="overflow:auto"></div></div>
-    <div class="card" style="margin-top:10px"><h2>表2 · 优化后到车架距离</h2><div id="rOptTab2" style="overflow:auto"></div></div>
   </section>
 
   <section class="page" id="pg-r-doc">
@@ -2739,7 +2759,7 @@ const toeAllSpan = failedN ? NaN : Math.max.apply(null, rows.map(r => r.toeRaw))
       { p: [X(st.TO[1]), Y(st.TO[2])], t: "转向拉杆外点", c: "#5d6b7a", col: "L" },
       { p: [X(st.P[1]), Y(st.P[2])], t: "推杆下铰点", c: "#c0392b", col: "L" },
       { p: [X(uci[1]), Y(uci[2])], t: "uca 内点" + dq(dU), c: dc("#b45309", dU), col: "R" },
-      { p: [X(hp.tr_i[1]), Y(hp.tr_i[2])], t: "转向转向拉杆内点" + dq(dT), c: dc("#5d6b7a", dT), col: "R" },
+      { p: [X(hp.tr_i[1]), Y(hp.tr_i[2])], t: "转向拉杆内点" + dq(dT), c: dc("#5d6b7a", dT), col: "R" },
       { p: [X(lci[1]), Y(lci[2])], t: "lca 内点" + dq(dL), c: dc("#b45309", dL), col: "R" },
       { p: [X(hp.damper_upper[1]), Y(hp.damper_upper[2])], t: "damper_upper" + dq(dD), c: dc("#b45309", dD), col: "R" }
     ];
@@ -7571,10 +7591,10 @@ window.GL3D = (function () {
     g.beginPath(); g.arc(T.X(wc[1]),T.Y(wc[0]),3,0,7); g.fill(); g.stroke(); g.restore();
     lab(g,(T.X(cpY)+T.X(kg[1]))/2,T.Y(wc[0])-7,"scrub "+g0.scrub.toFixed(1),"#0e7490","center");
     lab(g,T.X(kg[1])+6,(T.Y(wc[0])+T.Y(kg[0]))/2+3,"trail "+g0.trail.toFixed(1),"#b45309","left");
-    lab(g,T.X(cpY),T.Y(wc[0])+15,"接地点 CP","#0f766e","center");
-    lab(g,T.X(kg[1]),T.Y(kg[0])+15,"主销地面点","#b91c1c","center");
-    lab(g,T.X(wc[1])+5,T.Y(wc[0]+46),"轮心投影","#64748b","left");
-    tx(g,T.X(wc[1]-hw)+5,T.Y(wc[0]+58)+12,"胎宽 "+tireW.toFixed(2)+" · x 向截断","#64748b");
+    lab(g,T.X(cpY)-6,T.Y(wc[0])+15,"接地点 CP","#0f766e","right");
+    lab(g,T.X(kg[1])+6,T.Y(kg[0])+15,"主销地面点","#b91c1c","left");
+    lab(g,T.X(wc[1])+8,T.Y(wc[0])-10,"轮心投影","#64748b","left");
+    tx(g,4,T.H-5,"胎宽 "+tireW.toFixed(2)+" · x 向截断","#64748b");
     tx(g,4,12,"俯视 x–y（地面）· ↑车后(+x)","#64748b");
     tx(g,T.W-4,12,"("+kg[0].toFixed(1)+", "+kg[1].toFixed(1)+")","#b91c1c","right");
     tx(g,T.W-4,T.H-5,"内侧(+y) →","#64748b","right");
@@ -8679,8 +8699,8 @@ window.GL3D = (function () {
 
     /* 取景：正视 y-z（左右都画，原点在中线）；侧视 x-z */
     let x0, x1, z0, z1;
-    if (kind === 'fv') { x0 = -half - 120; x1 = 40; z0 = -30; z1 = 2 * TIRE_R + 40; }
-    else { x0 = wc[0] - 430; x1 = wc[0] + 430; z0 = -30; z1 = 2 * TIRE_R + 40; }
+    if (kind === 'fv') { x0 = -half - 120; x1 = 40; z0 = -30; z1 = 620; }
+    else { x0 = wc[0] - 430; x1 = wc[0] + 430; z0 = -30; z1 = 620; }
     const pad = 34;
     const sx = (W - pad * 2) / (x1 - x0), sy = (H - pad * 2 - 22) / (z1 - z0);
     const sc = Math.min(sx, sy);
@@ -8830,6 +8850,15 @@ window.GL3D = (function () {
     }
     const el = kind === 'fv' ? $('iRFv') : $('iRSv');
     if (el) el.innerHTML = note;
+    if (kind !== 'fv') { const kpiEl = $('rSvKpi');
+      if (kpiEl && window.SVICConstraint) { const svK = window.SVICConstraint.compute(q, 'rear');
+        const vehK = window.VEHCORE ? VEHCORE.get() : {}; const LK = vehK.wb > 0 ? vehK.wb : 1580, hK = vehK.hcg > 0 ? vehK.hcg : 300;
+        const sinkK = window.VEHCORE ? VEHCORE.sink('rear') : 0;
+        const tanK = (isFinite(svK.zic) && isFinite(svK.xic)) ? (svK.zic + sinkK) / (wc[0] - svK.xic) : NaN;
+        const cardK = (n, v, u, hint) => '<div class="kpi"><div class="lbl">' + n + '</div><div class="val">' + v + '<span class="u"> ' + u + '</span></div><div class="hint">' + hint + '</div></div>';
+        kpiEl.innerHTML = cardK('抗后蹲 anti-squat', isFinite(tanK) ? (tanK * LK / hK * 100).toFixed(1) : '—', '%', 'tanθ·L/h×100') +
+          cardK('tanθ（CP→SVIC）', isFinite(tanK) ? tanK.toFixed(4) : '—', '—', 'SVIC 前上方为正') +
+          cardK('SVIC (x, z)', isFinite(svK.xic) ? svK.xic.toFixed(0) + ', ' + svK.zic.toFixed(0) : '—', 'mm', '须轮心前上方'); } }
     try { window.TireClearance.render(['rTireClr1', 'rTireClr2', 'rTireClrFv'], rearTireClear()); } catch (e) {}
   }
 
@@ -9124,7 +9153,7 @@ window.GL3D = (function () {
     const svg = kind => {
       const W = 'viewBox="0 0 320 112" role="img"';
       if (kind === 'fv') return '<svg ' + W + '><line x1="10" y1="96" x2="310" y2="96" stroke="#cbd5e1"/>' +
-        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(-4 69 57)"/>' +
+        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(4 69 57)"/>' +
         '<line x1="86" y1="30" x2="230" y2="52" stroke="#0ea5e9" stroke-width="2"/><line x1="86" y1="82" x2="230" y2="70" stroke="#2563eb" stroke-width="2"/>' +
         '<line x1="86" y1="30" x2="86" y2="82" stroke="#dc2626" stroke-dasharray="4 3"/>' +
         '<line x1="69" y1="96" x2="265" y2="60" stroke="#7c3aed" stroke-dasharray="5 3"/><circle cx="265" cy="60" r="3.5" fill="#7c3aed"/>' +
@@ -9152,7 +9181,7 @@ window.GL3D = (function () {
         '<text x="128" y="14" font-size="10" fill="#0891b2">横置（heave）</text><text x="128" y="84" font-size="10" fill="#65a30d">斜置（roll）</text>' +
         '<text x="46" y="108" font-size="10" fill="#334155">右轮</text><text x="226" y="108" font-size="10" fill="#334155">左轮</text></svg>';
       return '<svg ' + W + '><line x1="10" y1="96" x2="310" y2="80" stroke="#cbd5e1"/>' +
-        '<rect x="52" y="22" width="32" height="72" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(-5 68 58)"/>' +
+        '<rect x="52" y="22" width="32" height="72" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(5 68 58)"/>' +
         '<rect x="236" y="10" width="32" height="72" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(-5 252 46)"/>' +
         '<line x1="68" y1="30" x2="252" y2="18" stroke="#1f4e79" stroke-width="2"/><circle cx="160" cy="86" r="3.5" fill="#0f766e"/>' +
         '<text x="46" y="16" font-size="10" fill="#334155">外侧</text><text x="238" y="104" font-size="10" fill="#334155">内侧</text>' +
@@ -9936,10 +9965,10 @@ window.GL3D = (function () {
     return true;
   }
   function rOptResult() {
-    const jb = $('rOptJudge'), t1 = $('rOptTab1'), t2 = $('rOptTab2');
+    const jb = $('rOptJudge');
     if (!jb) return;
     const res = ROPT.result;
-    if (!res) { jb.textContent = '尚未运行优化。'; if (t1) t1.innerHTML = ''; if (t2) t2.innerHTML = ''; return; }
+    if (!res) { jb.textContent = '尚未运行优化。'; return; }
     const b = res.before, a = res.after, T = res.tg || ROPT.TG, W = res.w || ROPT.W;
     const rows = [];
     /* 容差同前悬 OPT_TOL，上限型 ≤ 目标+容差；目标清空/目标权重 0 不计入达标 */
@@ -9980,12 +10009,6 @@ window.GL3D = (function () {
       '</td><td class="mono"><b>' + rP(a.tireClear.min) + '</b></td><td class="mono">≥ 19 mm</td>' +
       '<td style="color:' + (a.tireClear.min >= 19 ? '#15803d' : '#dc2626') + '">' +
       (a.tireClear.min < 0 ? '干涉' : (a.tireClear.min >= 19 ? '达标' : '偏小')) + '</td></tr>');
-    if (b.svic && a.svic) rows.push('<tr><td>SVIC 位置</td><td class="mono">' + window.SVICConstraint.fmt(b.svic) +
-      '</td><td class="mono"><b>' + window.SVICConstraint.fmt(a.svic) + '</b></td><td class="mono">轮心前上方</td>' +
-      '<td style="color:' + (a.svic.ok ? '#15803d' : '#dc2626') + '">' + (a.svic.ok ? '达标' : '未达标') + '</td></tr>');
-    if (b.fvsa && a.fvsa) rows.push('<tr><td>FVSA</td><td class="mono">' + window.FVSAConstraint.fmt(b.fvsa) +
-      '</td><td class="mono"><b>' + window.FVSAConstraint.fmt(a.fvsa) + '</b></td><td class="mono">参考</td>' +
-      '<td style="color:#64748b">参考</td></tr>');
     const att = ROPT.attain(a, T, W);
     jb.innerHTML = '<div class="note" style="margin-bottom:4px">目标达成 <b>' + att.ok + '/' + att.n + '</b>' +
       (att.bad.length ? ' · 未达标：' + att.bad.join('、') : att.n ? ' · 全部达标' : '') +
@@ -9993,31 +10016,10 @@ window.GL3D = (function () {
       rFrameTxt(res) +
       (res.snapInfo ? ' · 车架贴合：' + (res.snapInfo.movedList.length ? '已推 ' + res.snapInfo.movedList.join('、') : '无移动') +
         (res.snapInfo.skipped.length ? '；未推：' + res.snapInfo.skipped.join('、') : '') : '') + '</div>' +
-      '<table class="tbl" style="font-size:11px;width:100%"><thead><tr><th>指标</th><th>优化前</th><th>优化后</th><th>目标</th><th>判定</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+      '<table class="tbl" style="font-size:11px;width:100%"><thead><tr><th>指标</th><th>优化前</th><th>优化后</th><th>目标</th><th>判定</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>' +
+      ((b.svic && a.svic) ? '<div class="note" style="margin-top:6px">' + window.SVICConstraint.fmt(b.svic) + ' → <b>' + window.SVICConstraint.fmt(a.svic) + '</b>（须轮心前上方，不参与优化）<br>' +
+        window.FVSAConstraint.fmt(b.fvsa) + ' → <b>' + window.FVSAConstraint.fmt(a.fvsa) + '</b>（仅参考，不参与优化）</div>' : '');
 
-    const dd = res.hp, c0 = ROPT.oldHP || {};
-    let h1 = '<table class="tbl" style="font-size:11px"><thead><tr><th>点</th><th>优化前 x / y / z</th><th>优化后 x / y / z</th><th>位移 mm</th></tr></thead><tbody>';
-    for (const k of ROPT.PTS) {
-      const p0 = c0[k] || [0, 0, 0], p1 = res.hp[k];
-      const dlt = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
-      h1 += '<tr><td class="mono">' + adamsName(k) + '</td><td class="mono">' + p0.map(rP).join(' / ') + '</td>' +
-        '<td class="mono"><b>' + p1.map(rP).join(' / ') + '</b></td><td class="mono" style="color:' + (dlt > 0.5 ? '#b45309' : '#64748b') + '">' + dlt.toFixed(2) + '</td></tr>';
-    }
-    t1.innerHTML = h1 + '</tbody></table>';
-
-    let h2 = '<table class="tbl" style="font-size:11px"><thead><tr><th>安装点</th><th>距离 mm</th><th>偏差（距−D）mm</th><th>状态</th></tr></thead><tbody>';
-    const fst = res.frameState || a.frameState || { unconstrained: [], outBand: [] };
-    for (const k of ROPT.FRAME_PTS) {
-      const v = a.dd[k];
-      const ok = isFinite(v);
-      const bad = ok && (v < 19 || v > 25);
-      const stat = !ok ? '未约束' : (fst.unconstrained.indexOf(k) >= 0 ? '未约束' : '') +
-        (bad ? (fst.unconstrained.indexOf(k) >= 0 ? '·带外' : '带外') : (fst.unconstrained.indexOf(k) >= 0 ? '·带内' : '带内'));
-      h2 += '<tr><td class="mono">' + adamsName(k) + '</td><td class="mono" style="color:' + (!ok ? '#94a3b8' : bad ? '#dc2626' : '#15803d') + ';font-weight:600">' +
-        (ok ? v.toFixed(1) : '未导入车架') + '</td><td class="mono">' + (ok ? ((v - target() >= 0 ? '+' : '') + (v - target()).toFixed(1)) : '—') +
-        '</td><td style="color:' + (bad || !ok ? '#dc2626' : '#15803d') + '">' + stat + '</td></tr>';
-    }
-    t2.innerHTML = h2 + '</tbody></table>';
   }
 
   /* ---------- ⑪ 新旧对比 ---------- */
@@ -10042,7 +10044,7 @@ window.GL3D = (function () {
   }
   function drawRCmpOne(cv, mode, S) {
     const dpr = window.devicePixelRatio || 1;
-    const W = cv.clientWidth || 640, H = 320;
+    const W = cv.clientWidth || 640, H = cv.clientHeight || 620;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
@@ -10212,20 +10214,18 @@ window.GL3D = (function () {
     const moved = disps.filter(x => x.d > 0.5);
     const dMax = disps.reduce((m, x) => Math.max(m, x.d), 0);
     const snap = ROPT.result.snapInfo;
-    sum.innerHTML = '<b>优化后</b>：外倾增益 ' + rP(a.gain) + '°（' + dt(b.gain, a.gain) + '）· toe 摆幅 ' + rP(a.toeSpan) + '°（' + dt(b.toeSpan, a.toeSpan) + '）· ' +
-      'RC ' + rP(a.rc) + ' mm（' + dt(b.rc, a.rc) + '）· ' +
-      'MR横置 ' + rP(a.mrHeave) + '（' + dt(b.mrHeave, a.mrHeave) + '）· MR斜置 ' + rP(a.mrRoll) + '（' + dt(b.mrRoll, a.mrRoll) + '）' +
-      (a.tireClear ? ' · 轮胎间隙 ' + rP(a.tireClear.min) + ' mm（目标 ≥ 19 mm，' +
-        (a.tireClear.min >= 19 ? '<span class="ok">达标</span>' : '<span class="warn">偏小</span>') + '）' : '') + '<br>' +
-      '<span style="color:#b45309">目标：侧倾外倾变化率 ' + rP(T.camRoll) + ' · 外倾增益 ' + rP(T.camGain) + ' · toe 摆幅 ≤ ' + rP(T.toeSpan) +
-      ' · Δcamber ≤ ' + rP(T.camP2P) + ' · Δcaster ≤ ' + rP(T.castP2P) + ' · ΔKPI ≤ ' + rP(T.kpiP2P) +
-      ' · ΔMR横 ≤ ' + rP(T.mrHeaveSpan) + ' · ΔMR斜 ≤ ' + rP(T.mrRollSpan) + ' · Δtoe侧倾 ≤ ' + rP(T.toeRoll) + ' · ΔRC侧倾 ≤ ' + rP(T.rcRoll) + ' · RC ' + rP(T.rc) + ' · MR横置 ' + rP(T.mrHeave) + ' · MR斜置 ' + rP(T.mrRoll) + '</span><br>' +
-      '目标达成 <b>' + att.ok + '/' + att.n + '</b>' +
-      (att.bad.length ? ' · 未达标：' + att.bad.join('、') : (att.n ? ' · 全部达标' : ' · 无计入达标的目标')) +
-      (att.excl ? '（另 ' + att.excl + ' 项未计入：目标已清空/目标权重为 0）' : '') +
-      (a.rodAng ? ' · 拉杆附加倾角 ' + a.rodAng.tr.toFixed(2) + '° · 推杆 ' + a.rodAng.push.toFixed(2) +
-        '°（限 ' + (ROPT.result.tiltDeg == null ? ROPT.tiltDeg : ROPT.result.tiltDeg) + '°）' : '') +
-      ' · ' + rFrameTxt(ROPT.result);
+    const kpiC = (n, v, hint, cls) => '<div class="kpi"><div class="lbl">' + n + '</div><div class="val ' + (cls || '') + '">' + v + '</div><div class="hint">' + hint + '</div></div>';
+    sum.innerHTML = '<div class="kpis" style="grid-template-columns:repeat(auto-fill,minmax(215px,1fr))">' +
+      kpiC('移动点', moved.length + ' 个 / 共 ' + disps.length, '最大位移 ' + dMax.toFixed(2) + ' mm（盒限 ' + ROPT.box + ' mm）') +
+      kpiC('目标达标', att.ok + ' / ' + att.n, att.n === 0 ? '无计入达标的目标' : att.bad.length ? '未达标：' + att.bad.join('、') : '全部达标', att.bad.length ? 'warn' : 'ok') +
+      kpiC('ΔMR横置 / ΔMR斜置', dt(b.mrHeave, a.mrHeave) + ' / ' + dt(b.mrRoll, a.mrRoll), rP(b.mrHeave) + ' → ' + rP(a.mrHeave) + ' · ' + rP(b.mrRoll) + ' → ' + rP(a.mrRoll)) +
+      kpiC('RC 高度（含轮胎压缩）', dt(b.rc, a.rc) + ' mm', rP(b.rc) + ' → ' + rP(a.rc) + ' mm') +
+      kpiC('外倾增益', dt(b.gain, a.gain) + ' °', rP(b.gain) + ' → ' + rP(a.gain)) +
+      kpiC('toe 摆幅', dt(b.toeSpan, a.toeSpan) + ' °', rP(b.toeSpan) + ' → ' + rP(a.toeSpan)) +
+      '</div><div class="note" style="margin-top:6px">' +
+      (a.tireClear ? '轮胎间隙 ' + rP(a.tireClear.min) + ' mm（目标 ≥ 19 mm）· ' : '') +
+      (a.rodAng ? '拉杆附加倾角 ' + a.rodAng.tr.toFixed(2) + '° · 推杆 ' + a.rodAng.push.toFixed(2) + '° · ' : '') +
+      rFrameTxt(ROPT.result) + '</div>';
     if (disp) {
       disp.innerHTML = '位移 &gt; 0.5 mm：<b>' + moved.length + ' 个</b> / 设计变量 ' + disps.length +
         ' 个 · 最大位移 <b style="color:' + (dMax > 20 ? '#dc2626' : '#334155') + '">' + dMax.toFixed(3) +
@@ -10418,12 +10418,11 @@ window.GL3D = (function () {
       ['斜置弹簧（增量）', -o.fsRoll, '压为正显示 ' + rF2(o.fsRoll) + ' N = (Fz右−Fz左)/r斜；预紧 1141 N 未计入']
     ];
     const mx = Math.max(1, ...rows.map(r => Math.abs(nf(r[1]))));
-    let h = '<table class="tbl" style="font-size:11px"><thead><tr><th>杆件</th><th>轴力 N（拉正压负）</th><th>拉/压</th><th>相对量级</th><th>说明</th></tr></thead><tbody>';
+    let h = '<table class="tbl2"><thead><tr><th>杆件</th><th>轴力 N</th><th>拉/压</th><th>相对量级</th></tr></thead><tbody>';
     for (const [nm, v, rem, isMag] of rows) {
-      const vv = nf(v), w = Math.round(Math.abs(vv) / mx * 110);
-      h += '<tr><td>' + nm + '</td><td class="mono">' + rF2(isMag ? Math.abs(vv) : vv) + '</td><td>' + (isMag ? '—' : tc(vv)) + '</td>' +
-        '<td><span style="display:inline-block;height:9px;width:' + w + 'px;background:' + (vv < 0 ? '#93c5fd' : '#fca5a5') +
-        ';border-radius:2px"></span></td><td class="dim" style="font-size:10px">' + rem + '</td></tr>';
+      const vv = nf(v), w = Math.round(Math.abs(vv) / mx * 100);
+      h += '<tr><td title="' + rem + '">' + nm + '</td><td class="mono">' + rF2(isMag ? Math.abs(vv) : vv) + '</td><td>' + (isMag ? '—' : tc(vv)) + '</td>' +
+        '<td><div class="bar"><i style="width:' + w + '%;background:' + (vv < 0 ? '#1c7ed6' : '#d9480f') + '"></i></div></td></tr>';
     }
     h += '</tbody></table>';
     h += '<div class="note" style="margin-top:8px">右后 Fz <b>' + rF2(Fz) + ' N</b> · 左后 Fz <b>' + rF2(o.FzL) + ' N</b>' +
@@ -10432,6 +10431,69 @@ window.GL3D = (function () {
       '。自检 ΣF ' + nf(o.maxF).toExponential(1) + ' N，ΣM ' + nf(o.maxM).toExponential(1) +
       ' N·mm，上叉臂枢轴力矩 ' + nf(o.ucaMom).toExponential(1) + ' N·mm。</div>';
     box.innerHTML = h;
+    const sumEl = $('rForceSum');
+    if (sumEl) {
+      const kpiF = (n, v, hint) => '<div class="kpi"><div class="kl">' + n + '</div><div class="kv2b">' + v + '</div><div class="kd">' + hint + '</div></div>';
+      sumEl.innerHTML = '<div class="kpirow">' +
+        kpiF('轮荷 Fz（右后）', rF2(Fz) + '<b> N</b>', '左后 ' + rF2(o.FzL) + ' N') +
+        kpiF('Fx / Fy', rF2(Fx) + ' / ' + rF2(Fy) + '<b> N</b>', '纵向 / 侧向') +
+        kpiF('推杆力', rF2(Math.abs(o.push)) + '<b> N</b>', (o.push > 0 ? '拉' : '压') + '；固连 UCA') +
+        kpiF('横置弹簧（压为正）', rF2(o.fsHeave) + '<b> N</b>', '(Fz右+Fz左)/r横') +
+        kpiF('斜置弹簧增量（压为正）', rF2(Math.abs(o.fsRoll) < 0.05 ? 0 : o.fsRoll) + '<b> N</b>', '预紧 1141 N 未计入') +
+        kpiF('下/上球头合力', rF2(o.lowMag) + ' / ' + rF2(o.upMag) + '<b> N</b>', '合力不分拉压') + '</div>' +
+        '<div class="assert"><div class="ah">自检</div>' +
+        '<div>ΣF = ' + nf(o.maxF).toExponential(1) + ' N，ΣM = ' + nf(o.maxM).toExponential(1) +
+        ' N·mm，上叉臂枢轴力矩 ' + nf(o.ucaMom).toExponential(1) + ' N·mm</div>' +
+        '<div class="note">未经 Adams 对标（纵/侧向）；定版需对标 + 安全系数。</div></div>';
+    }
+    const ftEl = $('rForceTbl');
+    if (ftEl) ftEl.innerHTML = '<table class="tbl2"><tr><th>杆件</th><th>F kN</th><th>拉/压</th></tr>' +
+      rows.map(([nm, v, rem, isMag]) => '<tr><td>' + nm + '</td><td class="mono">' + (Math.abs(nf(v)) / 1000).toFixed(2) +
+        '</td><td class="' + (isMag ? 'dim' : nf(v) > 0 ? 'ok' : 'warn2') + '">' + (isMag ? '—' : tc(nf(v))) + '</td></tr>').join('') + '</table>';
+    const caseEl = $('rForceCase');
+    if (caseEl) caseEl.textContent = 'Fz ' + rF2(Fz) + ' · Fy ' + rF2(Fy) + ' · Fx ' + rF2(Fx) + ' N';
+    /* 正视图受力箭头（y–z，右轮；左侧为外，同前悬） */
+    const cv = $('cvRForce');
+    if (cv && cv.clientWidth) {
+      const pose = RK.solve(0), q = pose.pts;
+      const W = cv.clientWidth, H = 640, dpr = window.devicePixelRatio || 1;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+      const ptsAll = [q.wc, q.lca_o, q.uca_o, q.lca_f, q.uca_f, q.tr_i, q.tr_o, q.pushrod_upright, q.pushrod_rocker, q.rocker_pivot];
+      const ys = ptsAll.map(p => p[1]), zs = ptsAll.map(p => p[2]);
+      const y0 = Math.min(...ys, q.wc[1] - 120) - 40, y1 = Math.max(...ys, 0) + 40;
+      const z0 = -40, z1 = Math.max(...zs, 420) + 50;
+      const X = y => 30 + (y - y0) / (y1 - y0) * (W - 60);
+      const Y = z => H - 30 - (z - z0) / (z1 - z0) * (H - 60);
+      g.strokeStyle = '#94a3b8'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(10, Y(0)); g.lineTo(W - 10, Y(0)); g.stroke();
+      g.fillStyle = '#64748b'; g.font = '11px system-ui'; g.fillText('z = 0 地面 · 左外右内 · 车内侧 →', 12, Y(0) - 8);
+      /* 轮胎（负外倾上端朝车内侧/右） */
+      g.save(); g.translate(X(q.wc[1]), Y(q.wc[2])); g.rotate(-(pose.camber || 0) * Math.PI / 180);
+      const tw = 213.36 * (W - 60) / (y1 - y0), th = 411.48 * (H - 60) / (z1 - z0);
+      g.fillStyle = 'rgba(71,85,105,.10)'; g.strokeStyle = '#94a3b8';
+      g.fillRect(-tw / 2, -th / 2, tw, th); g.strokeRect(-tw / 2, -th / 2, tw, th); g.restore();
+      const colorOn = !$('rLdColor') || $('rLdColor').checked;
+      const mem = [
+        ['下叉臂', q.lca_o, q.lca_f, o.legL1], ['下叉臂', q.lca_o, q.lca_r, o.legL2],
+        ['上叉臂', q.uca_o, q.uca_f, o.legU1], ['上叉臂', q.uca_o, q.uca_r, o.legU2],
+        ['束角拉杆', q.tr_o, q.tr_i, o.tr], ['推杆', q.pushrod_upright, q.pushrod_rocker, o.push]
+      ];
+      const mxF = Math.max(1, ...mem.map(m => Math.abs(nf(m[3]))));
+      for (const [nm, a, b, v] of mem) {
+        g.strokeStyle = colorOn ? (v > 0 ? '#dc2626' : '#2563eb') : '#334155';
+        g.lineWidth = 1.5 + 5 * Math.abs(nf(v)) / mxF; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(X(a[1]), Y(a[2])); g.lineTo(X(b[1]), Y(b[2])); g.stroke();
+        g.font = '11px Consolas'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.92)';
+        const lx = (X(a[1]) + X(b[1])) / 2 + 8, ly = (Y(a[2]) + Y(b[2])) / 2 - 8;
+        g.strokeText(nm + ' ' + rF2(v) + 'N', lx, ly);
+        g.fillStyle = colorOn ? (v > 0 ? '#dc2626' : '#2563eb') : '#334155';
+        g.fillText(nm + ' ' + rF2(v) + 'N', lx, ly);
+      }
+      g.fillStyle = '#111827'; g.beginPath(); g.arc(X(o.cp[1]), Y(0), 4, 0, 6.2832); g.fill();
+      g.font = 'bold 11px Consolas'; g.fillText('CP Fz ' + rF2(Fz) + ' Fy ' + rF2(Fy) + ' Fx ' + rF2(Fx), X(o.cp[1]) + 8, Y(0) - 10);
+    }
   }
 
   function renderRearPage(kind) {
@@ -12048,6 +12110,12 @@ window.GL3D = (function () {
       if (el.id === 'rdOptTgNow') { S.opt.tg = null; S.opt.tgEdit = {}; S.opt.tgDef = {}; save(); buildOpt(); return; }
       if (el.id === 'rdOptApply' || el.id === 'rdCmpApply') { applyOpt(); return; }
       if (el.id === 'rdCmpRestore') { restoreOpt(); return; }
+      if (el.id === 'rdCmpPng') { var a1 = $('rdCmpF'), a2 = $('rdCmpS'); if (!a1 || !a2) return;
+        var cc = document.createElement('canvas'); cc.width = a1.width + a2.width + 12; cc.height = Math.max(a1.height, a2.height) + 40;
+        var gg = cc.getContext('2d'); gg.fillStyle = '#fff'; gg.fillRect(0, 0, cc.width, cc.height);
+        gg.fillStyle = '#10243a'; gg.font = 'bold 16px system-ui'; gg.fillText('后悬直推 ⑪ 新旧对比（实线 = 优化后 · 灰虚线 = 优化前）', 14, 24);
+        gg.drawImage(a1, 0, 40); gg.drawImage(a2, a1.width + 12, 40);
+        var lk = document.createElement('a'); lk.href = cc.toDataURL('image/png'); lk.download = 'rear-direct-opt-compare.png'; lk.click(); return; }
     });
     bind3dPointer();
   }
@@ -12331,17 +12399,80 @@ window.GL3D = (function () {
   }
   function renderDoc() {
     var R = res(), r = R.r0, d = R.d;
-    var rows = [['静态 camber', f(r.camber) + ' °'], ['静态 toe', f(r.toe) + ' °'],
-      ['外倾增益', f(d.gain) + ' °/25mm'], ['toe 摆幅', f(d.toeSpan, 4) + ' °'],
-      ['caster / KPI', f(r.caster) + '° / ' + f(r.kpi) + '°'],
-      ['scrub / trail', f(r.scrub, 2) + ' / ' + f(r.trail, 2) + ' mm'],
-      ['RC 高度（含轮胎压缩）', f(r.rc, 2) + ' mm'], ['MR', f(r.mr, 4)],
-      ['k / k_w / Kφ', f(S.par.k, 2) + ' N/mm / ' + f(d.kw, 2) + ' N/mm / ' + f(d.kphi, 1) + ' N·m/deg'],
-      ['抗后蹲', f(d.sd.pct, 1) + ' %'],
-      ['Ld / 推杆长', f(r.Ld, 2) + ' / ' + f(len(sub(S.hp.damper_lower, S.hp.prod_outer)), 2) + ' mm']];
-    $('rdDoc').innerHTML = '<table class="tbl" style="font-size:12px"><tbody>' + rows.map(function (q) {
-      return '<tr><td>' + q[0] + '</td><td class="mono">' + q[1] + '</td></tr>';
-    }).join('') + '</tbody></table>';
+    var F = function (v, n) { return isFinite(v) ? (+v).toFixed(n == null ? 3 : n) : '—'; };
+    var kw = d.kw, kphi = d.kphi;
+    var svg = function (kind) {
+      var W = 'viewBox="0 0 320 112" role="img"';
+      if (kind === 'fv') return '<svg ' + W + '><line x1="10" y1="96" x2="310" y2="96" stroke="#cbd5e1"/>' +
+        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(4 69 57)"/>' +
+        '<line x1="86" y1="30" x2="230" y2="52" stroke="#0ea5e9" stroke-width="2"/><line x1="86" y1="82" x2="230" y2="70" stroke="#2563eb" stroke-width="2"/>' +
+        '<line x1="86" y1="30" x2="86" y2="82" stroke="#dc2626" stroke-dasharray="4 3"/>' +
+        '<line x1="69" y1="96" x2="265" y2="60" stroke="#7c3aed" stroke-dasharray="5 3"/><circle cx="265" cy="60" r="3.5" fill="#7c3aed"/>' +
+        '<line x1="160" y1="96" x2="160" y2="20" stroke="#94a3b8" stroke-dasharray="3 3"/><circle cx="160" cy="88" r="3.5" fill="#0f766e"/>' +
+        '<text x="54" y="14" font-size="10" fill="#334155">轮胎</text><text x="238" y="48" font-size="10" fill="#334155">IC</text>' +
+        '<text x="166" y="92" font-size="10" fill="#0f766e">RC</text><text x="120" y="14" font-size="10" fill="#64748b">y–z 正视 · 左外右内</text>' +
+        '<text x="300" y="92" font-size="10" fill="#64748b" text-anchor="end">车内侧 →</text></svg>';
+      if (kind === 'sv') return '<svg ' + W + '><line x1="10" y1="96" x2="310" y2="96" stroke="#cbd5e1"/>' +
+        '<circle cx="230" cy="62" r="34" fill="rgba(148,163,184,.12)" stroke="#64748b"/><circle cx="230" cy="62" r="16" fill="none" stroke="#94a3b8"/>' +
+        '<line x1="222" y1="34" x2="238" y2="90" stroke="#dc2626" stroke-dasharray="4 3"/>' +
+        '<line x1="226" y1="40" x2="90" y2="34" stroke="#0ea5e9" stroke-width="2"/><line x1="234" y1="84" x2="90" y2="76" stroke="#2563eb" stroke-width="2"/>' +
+        '<line x1="230" y1="96" x2="60" y2="28" stroke="#7c3aed" stroke-dasharray="5 3"/><circle cx="60" cy="28" r="3.5" fill="#7c3aed"/>' +
+        '<text x="216" y="16" font-size="10" fill="#334155">轮胎</text><text x="30" y="20" font-size="10" fill="#7c3aed">SVIC</text>' +
+        '<text x="120" y="14" font-size="10" fill="#64748b">x–z 侧视（← 前）</text></svg>';
+      if (kind === 'toe') return '<svg ' + W + '><line x1="20" y1="56" x2="300" y2="56" stroke="#94a3b8" stroke-dasharray="5 3"/>' +
+        '<rect x="180" y="30" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(6 223 41)"/>' +
+        '<rect x="180" y="66" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(-6 223 77)"/>' +
+        '<line x1="120" y1="41" x2="186" y2="38" stroke="#b45309" stroke-width="2"/><line x1="120" y1="77" x2="186" y2="80" stroke="#b45309" stroke-width="2"/>' +
+        '<text x="24" y="48" font-size="10" fill="#64748b">车纵轴</text><text x="196" y="24" font-size="10" fill="#334155">右轮</text>' +
+        '<text x="196" y="104" font-size="10" fill="#334155">左轮（镜像）</text><text x="120" y="14" font-size="10" fill="#64748b">俯视</text></svg>';
+      if (kind === 'spr') return '<svg ' + W + '><line x1="10" y1="96" x2="310" y2="96" stroke="#cbd5e1"/>' +
+        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(4 69 57)"/>' +
+        '<line x1="86" y1="42" x2="190" y2="24" stroke="#8a6d3b" stroke-width="2"/>' +
+        '<path d="M190 24 l10 8 l10 -14 l10 14 l10 -14 l10 6" fill="none" stroke="#0891b2" stroke-width="2" transform="rotate(18 215 24)"/>' +
+        '<text x="54" y="14" font-size="10" fill="#334155">轮胎</text><text x="196" y="14" font-size="10" fill="#0891b2">直推弹簧</text>' +
+        '<text x="120" y="92" font-size="10" fill="#64748b">推杆 → 减震器</text></svg>';
+      return '<svg ' + W + '><line x1="10" y1="96" x2="310" y2="80" stroke="#cbd5e1"/>' +
+        '<rect x="52" y="22" width="32" height="72" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(5 68 58)"/>' +
+        '<rect x="236" y="10" width="32" height="72" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(-5 252 46)"/>' +
+        '<line x1="68" y1="30" x2="252" y2="18" stroke="#1f4e79" stroke-width="2"/><circle cx="160" cy="86" r="3.5" fill="#0f766e"/>' +
+        '<text x="46" y="16" font-size="10" fill="#334155">外侧</text><text x="238" y="104" font-size="10" fill="#334155">内侧</text>' +
+        '<text x="166" y="90" font-size="10" fill="#0f766e">RC</text><text x="126" y="14" font-size="10" fill="#64748b">侧倾 φ</text></svg>';
+    };
+    var no = 0;
+    var card = function (name, val, unit, def, sign, where, kind) {
+      return '<div class="pcard"><div class="ph"><span class="pn">' + (++no) + '</span>' + name +
+        '<span class="pv">' + val + ' ' + unit + '</span></div><div class="pb">' + (kind ? svg(kind) : '') +
+        '<ul><li><b>定义</b> ' + def + '</li><li><b>单位/正负</b> ' + unit + (sign ? '（' + sign + '）' : '') + '</li>' +
+        '<li><b>在 App</b> ' + where + '</li></ul></div></div>';
+    };
+    var grp = function (title, cards) { return '<div class="gsec"><div class="gname">' + title +
+      '</div><div class="pm-grid">' + cards.join('') + '</div></div>'; };
+    $('rdDoc').innerHTML =
+      grp('A 前视图', [
+        card('静态 camber', F(r.camber), '°', '车轮平面相对竖直面的倾角，静态（0 mm 轮跳）时的值。', '负 = 上端内倾', '① 参数「静态 camber」→ ② 静态摘要 camber 卡', 'fv'),
+        card('外倾增益', F(d.gain), '°/25mm', '每 25 mm 上跳，外倾变负多少：−[camber(+25) − camber(0)]。', '正 = 上跳更负', '③ 页「外倾增益」行；⑩ 可设为优化目标', 'fv'),
+        card('KPI 主销内倾', F(r.kpi), '°', '主销轴线在正视图中相对竖直线的内倾角。', '正 = 上端向车内', '② 静态摘要 KPI 卡；④ 正视 KPI 标注', 'fv'),
+        card('scrub 主销偏置', F(r.scrub, 2), 'mm', '主销路面交点到接地点 CP（含 camber 横移）的横向距离，Adams 口径。', '正 = 主销点在轮心内侧', '② 静态摘要 scrub 卡；④ 正视 scrub 尺寸线', 'fv'),
+        card('RC 高度（含轮胎压缩）', F(r.rc, 2), 'mm', '接地点 CP（含 camber 横移、轮胎压缩下沉 Fz/kt）与前视瞬心 IC 连线在车中线处相对下沉后 CP 平面的高度，Adams 口径。', '0 = 地面', '② RC 卡；④ 正视 RC 点；③ RC 曲线', 'fv'),
+        card('FVSA 长度', F(metricsSummary(S.hp, S.par).fvsa ? metricsSummary(S.hp, S.par).fvsa.fvsa : NaN, 0), 'mm', '前视摆动臂长：前视瞬心 IC 到接地点的距离，仅参考，不参与优化。', '', '④ 正视 FVSA 虚线与 IC 标注', 'fv')
+      ]) +
+      grp('B 侧视图', [
+        card('caster 主销后倾', F(r.caster), '°', '主销轴线在侧视图中相对竖直线的后倾角。', '正 = 上端后倾', '② caster 卡；⑤ 侧视图标注', 'sv'),
+        card('trail 机械拖距', F(r.trail, 2), 'mm', '主销地面点到轮心地面投影的纵向距离。', '正 = 地面点在轮心之前', '② trail 卡；⑤ 侧视标注', 'sv'),
+        card('SVSA / anti-squat 抗后蹲', F(d.sd.pct, 1), '%', '侧视瞬心 SVIC 与接地点连线的斜率 θ，anti = tanθ · L / h × 100；SVIC 须轮心前上方，仅参考，不参与优化。', '正 = 抗后蹲', '⑤ 页直接显示（L/h 取整车参数）', 'sv')
+      ]) +
+      grp('C 束角', [
+        card('静态 toe', F(r.toe), '°', '车轮平面与车纵轴的夹角（静态），Adams 口径。', '正 = 后束（toe-in），负 = 前束', '① 参数「静态 toe」→ ② 静态摘要', 'toe'),
+        card('toe 摆幅', F(d.toeSpan, 4), '°', '±25 mm 内 toe 的 max − min；越小越好，⑩ 输入为上限。', '', '③ 页 toe 行 + toe 曲线；⑩ 目标', 'toe'),
+        card('束角拉杆内点 tierod_inner', S.hp.tr_i.map(function (v) { return F(v, 1); }).join(', '), 'mm', '束角拉杆车架安装点，须标定到车架距离。', '(x, y, z)', '① 硬点表；⑨ 距离表', 'toe')
+      ]) +
+      grp('D 弹性', [
+        card('MR 传递比', F(r.mr, 4), '—', 'MR = 轮跳 / 减震器行程。', '无量纲', '③ MR 曲线；② 静态摘要 MR 卡', 'spr'),
+        card('弹簧刚度 k', F(S.par.k, 2), 'N/mm', '弹簧本身的刚度。', '', '① 参数「弹簧刚度」', 'spr'),
+        card('轮端刚度 k_w', F(kw, 2), 'N/mm', '折算到轮心的刚度：k_w = k / MR²。', '', '由 ① 弹簧刚度 + ③ MR 推算', 'spr'),
+        card('后轴侧倾刚度 Kφ', F(kphi, 1), 'N·m/deg', '仅弹簧：Kφ = 2·k_w·(轮距/2)²·π/180/1000，未含防倾杆。', '', '由 ① 弹簧刚度 + ③ MR 计算', 'roll'),
+        card('Ld / 推杆长', F(r.Ld, 2) + ' / ' + F(len(sub(S.hp.damper_lower, S.hp.prod_outer)), 2), 'mm', '减震器安装长 Ld 与推杆中心距。', '', '① 硬点表 · ③ 减震器长行', 'spr')
+      ]);
   }
 
   /* ---------- ⑨ 距离 + 3D ---------- */
@@ -12799,14 +12930,6 @@ window.GL3D = (function () {
           '<td class="' + cls + '">' + (!(lim > 0) ? '—' : q[1] <= lim ? '达标' : '未达标') + '</td></tr>';
       });
     }
-    if (oldM.svic && newM.svic) {
-      var svCls = newM.svic.ok ? 'ok' : 'bad';
-      rows += '<tr><td>SVIC 位置</td><td>' + window.SVICConstraint.fmt(oldM.svic) + '</td>' +
-        '<td class="' + svCls + '"><b>' + window.SVICConstraint.fmt(newM.svic) + '</b></td>' +
-        '<td class="dim">轮心前上方</td><td class="' + svCls + '">' +
-        (newM.svic.ok ? '达标' : '未达标') + '</td></tr>';
-    }
-    if (oldM.fvsa && newM.fvsa) rows += '<tr><td>FVSA</td><td>' +
       window.FVSAConstraint.fmt(oldM.fvsa) + '</td><td><b>' + window.FVSAConstraint.fmt(newM.fvsa) +
       '</b></td><td class="dim">参考</td><td class="dim">—</td></tr>';
     var att = rdAttain(newM, tg);
@@ -12814,8 +12937,11 @@ window.GL3D = (function () {
       : att.bad.length ? '<div class="note" style="margin-top:6px;color:#b91c1c">目标达成 ' + att.ok + '/' +
           att.n + ' · 未达标：<b>' + att.bad.join('、') + '</b></div>'
       : '<div class="note" style="margin-top:6px;color:#15803d">目标达成 ' + att.ok + '/' + att.n + ' · 全部达标。</div>';
-    return '<div class="tblwrap"><table class="tbl" style="font-size:11px"><thead><tr><th>量</th><th>优化前</th>' +
-      '<th>优化后</th><th>目标</th><th>达标</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + sum;
+    var refNote = (oldM.svic && newM.svic) ? '<div class="note" style="margin-top:6px">' +
+      window.SVICConstraint.fmt(oldM.svic) + ' → <b>' + window.SVICConstraint.fmt(newM.svic) + '</b>（须轮心前上方，不参与优化）<br>' +
+      window.FVSAConstraint.fmt(oldM.fvsa) + ' → <b>' + window.FVSAConstraint.fmt(newM.fvsa) + '</b>（仅参考，不参与优化）</div>' : '';
+    return '<table class="tbl" style="font-size:11px"><thead><tr><th>量</th><th>优化前</th>' +
+      '<th>优化后</th><th>目标</th><th>达标</th></tr></thead><tbody>' + rows + '</tbody></table>' + refNote + sum;
   }
   function buildOpt() {
     var box = $('rdOptBox'); if (!box) return;
@@ -13106,23 +13232,64 @@ window.GL3D = (function () {
     var head = '<div class="card"><h2>当前几何（实时）</h2><div class="note">静态 camber <b>' + f(cur.camber) +
       '°</b> · toe <b>' + f(cur.toe) + '°</b> · RC（含轮胎压缩）<b>' + f(cur.rc, 2) + ' mm</b> · MR <b>' + f(cur.mr, 4) +
       '</b> · 外倾增益 <b>' + f(cur.gain) + '°/25mm</b> · toe 摆幅 <b>' + f(cur.toeSpan, 4) + '°</b></div></div>';
-    if (!OPTD) { box.innerHTML = head + '<div class="card"><div class="note">尚未运行优化。</div></div>'; return; }
+    if (!OPTD) { box.innerHTML = head +
+      '<div class="card" style="margin-top:10px"><div class="cardhead"><h2>最近一次优化 · 摘要</h2>' +
+      '<button id="rdCmpApply" title="应用优化解（可撤销）">应用优化解</button></div>' +
+      '<div class="note">尚未运行优化。</div></div>' +
+      '<div class="card" style="margin-top:10px"><div class="cardhead"><h2>优化后几何（实线 = 优化后 · 灰虚线 = 优化前 · 红圈 = 位移 &gt; 0.5 mm）</h2>' +
+      '<button id="rdCmpPng" title="把两张视图合成一张 PNG 下载">导出 PNG</button></div>' +
+      '<div class="grid2w"><div><canvas id="rdCmpF" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>' +
+      '<div class="note" style="text-align:center;margin-top:2px">正视图（y–z，右轮；左侧为外）</div></div>' +
+      '<div><canvas id="rdCmpS" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>' +
+      '<div class="note" style="text-align:center;margin-top:2px">侧视图（x–z，右轮）</div></div></div></div>' +
+      '<div class="grid2w" style="margin-top:10px"><div class="card"><h2>表1 · 硬点新旧对比</h2><div class="note">尚未运行优化。</div></div>' +
+      '<div class="card"><h2>表2 · 优化后到车架距离</h2><div class="note">尚未运行优化。</div></div></div>';
+      if (window.__cvPlaceholder) { window.__cvPlaceholder('rdCmpF', '尚未运行优化'); window.__cvPlaceholder('rdCmpS', '尚未运行优化'); }
+      return; }
+    var att = rdAttain(OPTD.newM, OPTD.tg || S.opt.tg || {});
+    var disps = KEYS.map(function (k) { return len(sub(OPTD.newHP[k], OPTD.oldHP[k])); });
+    var nMov = disps.filter(function (d) { return d > 0.05; }).length;
+    var dMax = Math.max.apply(null, disps.concat([0]));
+    var sgn = function (v, n) { return (v >= 0 ? '+' : '') + f(v, n); };
+    var kpiC = function (n, v, hint, cls) { return '<div class="kpi"><div class="lbl">' + n + '</div><div class="val ' + (cls || '') + '">' + v + '</div><div class="hint">' + hint + '</div></div>'; };
+    var sumHtml = '<div class="kpis" style="grid-template-columns:repeat(auto-fill,minmax(215px,1fr))">' +
+      kpiC('移动点', nMov + ' 个 / 共 ' + KEYS.length, '最大位移 ' + f(dMax, 2) + ' mm（盒限 ' + (S.opt.box || 35) + ' mm）') +
+      kpiC('目标达标', att.ok + ' / ' + att.n, att.n === 0 ? '无计入达标的目标' : att.bad.length ? '未达标：' + att.bad.join('、') : '全部达标', att.bad.length ? 'warn' : 'ok') +
+      kpiC('ΔMR', sgn(OPTD.newM.mr - OPTD.oldM.mr, 3), f(OPTD.oldM.mr, 3) + ' → ' + f(OPTD.newM.mr, 3)) +
+      kpiC('RC 高度（含轮胎压缩）', sgn(OPTD.newM.rc - OPTD.oldM.rc, 2) + ' mm', f(OPTD.oldM.rc, 1) + ' → ' + f(OPTD.newM.rc, 1) + ' mm') +
+      kpiC('外倾增益', sgn(OPTD.newM.gain - OPTD.oldM.gain, 3) + ' °', f(OPTD.oldM.gain, 3) + ' → ' + f(OPTD.newM.gain, 3)) +
+      kpiC('toe 摆幅', sgn(OPTD.newM.toeSpan - OPTD.oldM.toeSpan, 4) + ' °', f(OPTD.oldM.toeSpan, 4) + ' → ' + f(OPTD.newM.toeSpan, 4)) + '</div>';
+    var frameKeys = ['lca_f', 'lca_r', 'uca_f', 'uca_r', 'tr_i', 'damper_upper'];
+    var frameReady = !!(window.frameReady && window.frameReady());
+    var tab2 = frameReady ? '<table class="tbl" style="font-size:11px"><thead><tr><th>安装点</th><th>距离 mm</th><th>偏差 mm</th></tr></thead><tbody>' +
+      frameKeys.map(function (k) { var dd = NaN; try { dd = window.frameDist(OPTD.newHP[k]); } catch (e) {}
+        var dev = dd - 21, cls = isFinite(dd) && dd >= 19 && dd <= 25 ? 'ok' : 'warn';
+        return '<tr><td class="mono">' + LNAME[k] + '</td><td class="' + cls + '">' + (isFinite(dd) ? f(dd, 2) : '—') +
+          '</td><td class="' + cls + '">' + (isFinite(dd) ? (dev >= 0 ? '+' : '') + f(dev, 2) : '—') + '</td></tr>'; }).join('') +
+      '</tbody></table><div class="note" style="margin-top:6px">标称 D = 21 mm；合格带 19–25 mm，带外标红。</div>'
+      : '<div class="note">未导入车架</div>';
     box.innerHTML = head +
-      '<div class="card"><div class="cardhead"><h2>最近一次优化 · 摘要</h2><span>' +
-      '<button id="rdCmpApply">应用优化解</button> <button id="rdCmpRestore">撤销到优化前</button></span></div>' +
+      '<div class="card" style="margin-top:10px"><div class="cardhead"><h2>最近一次优化 · 摘要</h2><span>' +
+      '<button id="rdCmpApply" title="应用优化解（可撤销）">应用优化解</button> ' +
+      '<button id="rdCmpRestore" title="撤销到优化前">撤销到优化前</button></span></div>' + sumHtml +
       rdOptTable(OPTD.oldM, OPTD.newM, OPTD.tg || S.opt.tg || {}) + '</div>' +
-      '<div class="card"><h2>优化后几何（实线 = 优化后 · 灰虚线 = 优化前）</h2><div class="grid2w">' +
-      '<canvas id="rdCmpF" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>' +
-      '<canvas id="rdCmpS" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>' +
-      '</div></div>' +
-      '<div class="card"><h2>表1 · 硬点新旧对比</h2><div class="tblwrap"><table class="tbl" style="font-size:11px"><thead><tr><th>点</th>' +
-      '<th>优化前 x / y / z</th><th>优化后 x / y / z</th><th>位移 mm</th></tr></thead><tbody>' +
+      '<div class="card" style="margin-top:10px"><div class="cardhead"><h2>优化后几何（实线 = 优化后 · 灰虚线 = 优化前 · 红圈 = 位移 &gt; 0.5 mm）</h2>' +
+      '<button id="rdCmpPng" title="把两张视图合成一张 PNG 下载">导出 PNG</button></div>' +
+      '<div class="note" style="margin:2px 0 6px">RC <b>' + f(OPTD.oldM.rc, 1) + '</b> → <b>' + f(OPTD.newM.rc, 1) + '</b> mm ｜ MR <b>' +
+      f(OPTD.oldM.mr, 3) + '</b> → <b>' + f(OPTD.newM.mr, 3) + '</b> ｜ 最大点位移 <b style="color:#dc2626">' + f(dMax, 2) + ' mm</b></div>' +
+      '<div class="grid2w"><div><canvas id="rdCmpF" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>' +
+      '<div class="note" style="text-align:center;margin-top:2px">正视图（y–z，右轮；左侧为外）</div></div>' +
+      '<div><canvas id="rdCmpS" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>' +
+      '<div class="note" style="text-align:center;margin-top:2px">侧视图（x–z，右轮）</div></div></div></div>' +
+      '<div class="grid2w" style="margin-top:10px"><div class="card"><h2>表1 · 硬点新旧对比</h2>' +
+      '<table class="tbl" style="font-size:11px"><thead><tr><th>点</th><th>优化前 x, y, z</th><th>优化后 x, y, z</th><th>位移 mm</th></tr></thead><tbody>' +
       KEYS.map(function (k) {
         var a = OPTD.oldHP[k], b = OPTD.newHP[k], dd = len(sub(b, a));
-        var fmt = function (p) { return p.map(function (x) { return f(x, 1); }).join(', '); };
-        return '<tr><td class="mono">' + LNAME[k] + '</td><td class="mono">' + fmt(a) + '</td><td class="mono">' +
-          fmt(b) + '</td><td class="' + (dd > 0.5 ? 'warn' : 'dim') + '">' + f(dd, 2) + '</td></tr>';
-      }).join('') + '</tbody></table></div></div>';
+        var fmt = function (p) { return p.map(function (x) { return f(x, 3); }).join(', '); };
+        return '<tr><td class="mono">' + LNAME[k] + '</td><td class="mono">' + fmt(a) + '</td><td class="mono"><b>' + fmt(b) +
+          '</b></td><td class="' + (dd > 20 ? 'warn' : dd > 0.05 ? 'ok' : 'dim') + '">' + f(dd, 2) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="card"><h2>表2 · 优化后到车架距离</h2>' + tab2 + '</div></div>';
     // 几何图用当前 S 临时切换绘制（优化后实线 + 优化前虚线），画完恢复
     var keep = S.hp;
     try {
