@@ -69,17 +69,19 @@ function cmpVer(a, b) {
 // install), so just check GitHub and offer the download page.
 let portablePromptedTag = null;
 function checkPortableUpdate() {
+  return new Promise((resolve) => {
   const req = https.get(
     "https://api.github.com/repos/boboji995/fsae-suspension-app/releases/latest",
     { headers: { "User-Agent": "FSAE-suspension-app" } },
     (res) => {
+      if (res.statusCode < 200 || res.statusCode >= 300) { res.resume(); resolve(false); return; }
       let body = "";
       res.on("data", (c) => { body += c; });
       res.on("end", async () => {
         try {
           const rel = JSON.parse(body);
-          if (!rel.tag_name || cmpVer(rel.tag_name, app.getVersion()) <= 0) return;
-          if (portablePromptedTag === rel.tag_name) return; // 周期复查不重复弹窗
+          if (!rel.tag_name || cmpVer(rel.tag_name, app.getVersion()) <= 0) { resolve(true); return; }
+          if (portablePromptedTag === rel.tag_name) { resolve(true); return; } // 周期复查不重复弹窗
           portablePromptedTag = rel.tag_name;
           const { response } = await dialog.showMessageBox(mainWindow, {
             type: "info",
@@ -91,20 +93,47 @@ function checkPortableUpdate() {
             cancelId: 1,
           });
           if (response === 0) shell.openExternal(rel.html_url || RELEASES_URL);
-        } catch (e) { /* offline / no release yet: stay silent */ }
+          resolve(true);
+        } catch (e) { resolve(false); }
       });
     }
   );
-  req.on("error", () => {});
-  req.setTimeout(10000, () => req.destroy());
+  req.on("error", () => resolve(false));
+  req.setTimeout(10000, () => { req.destroy(); resolve(false); });
+  });
+}
+
+// 检查调度：启动立即查；失败短间隔重试（15s→30s→60s→120s 封顶），
+// 成功后每 10 分钟复查。GitHub latest 本身的缓存延迟 App 侧控制不了，
+// 能做的是不人为等待、失败尽快重试。
+function scheduleChecks(checkOnce) {
+  let failStreak = 0;
+  let lastCheckAt = 0;
+  let timer = null;
+  let inFlight = false;
+  async function run() {
+    if (inFlight) return; // 焦点补查与定时检查不重叠跑
+    inFlight = true;
+    lastCheckAt = Date.now();
+    let ok = false;
+    try { ok = await checkOnce(); } catch (e) { ok = false; }
+    inFlight = false;
+    failStreak = ok ? 0 : failStreak + 1;
+    const delay = ok ? 10 * 60 * 1000 : Math.min(15 * 2 ** (failStreak - 1), 120) * 1000;
+    clearTimeout(timer);
+    timer = setTimeout(run, delay);
+  }
+  run(); // 立即检查，不等
+  // 窗口重新获得焦点且距上次检查超 60s 时补查一次
+  if (mainWindow) mainWindow.on("focus", () => {
+    if (Date.now() - lastCheckAt > 60 * 1000) { clearTimeout(timer); run(); }
+  });
 }
 
 function setupAutoUpdate() {
   if (!app.isPackaged) return; // dev run: nothing to update
   if (process.env.PORTABLE_EXECUTABLE_DIR) {
-    checkPortableUpdate();
-    // 只在启动查一次的话，新版在运行期间发布就一直不提示；每 30 分钟复查
-    setInterval(checkPortableUpdate, 30 * 60 * 1000);
+    scheduleChecks(checkPortableUpdate);
     return;
   }
 
@@ -112,7 +141,7 @@ function setupAutoUpdate() {
   try {
     ({ autoUpdater } = require("electron-updater"));
   } catch (e) {
-    checkPortableUpdate();
+    scheduleChecks(checkPortableUpdate);
     return;
   }
   autoUpdater.autoDownload = false;
@@ -193,19 +222,22 @@ function setupAutoUpdate() {
     else if (response === 1) shell.openExternal(RELEASES_URL);
   });
 
-  const check = () => autoUpdater.checkForUpdates().catch((e) => {
-    // 启动/周期检查失败不弹窗打扰，但留日志便于排查（旧版完全静默）
-    console.warn("update check failed:", (e && e.message) || e);
+  scheduleChecks(async () => {
+    try {
+      await autoUpdater.checkForUpdates();
+      return true;
+    } catch (e) {
+      // 检查失败不弹窗打扰，但留日志并短间隔重试（旧版完全静默且不重试）
+      console.warn("update check failed:", (e && e.message) || e);
+      return false;
+    }
   });
-  check();
-  // 只在启动查一次的话，新版在运行期间发布就一直不提示；每 30 分钟复查
-  setInterval(check, 30 * 60 * 1000);
 }
 
 app.whenReady().then(() => {
   registerAppProtocol();
   createWindow();
-  setTimeout(setupAutoUpdate, 3000);
+  setupAutoUpdate(); // 启动立即检查更新，不人为延迟
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
 app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

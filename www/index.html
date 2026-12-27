@@ -497,6 +497,28 @@
     .grid2,.grid3,.grid4{grid-template-columns:minmax(0,1fr)}
     .page{padding:10px}
   }
+
+  /* ---- 优化页窄窗 / 结果表横滚 / Adams 前缀对话框（Electron 无 prompt） ---- */
+  .tblwrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+  .tblwrap>table{min-width:560px}
+  #optOut,#cmpTbl,#cmpDist,#rdOptJudge{overflow-x:auto;max-width:100%}
+  #optOut>table,#cmpTbl>table,#cmpDist>table{min-width:560px}
+  .card{min-width:0}
+  .optbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .dlgmask{position:fixed;inset:0;background:rgba(16,36,58,.45);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+  .dlg{background:#fff;border-radius:10px;box-shadow:0 16px 48px rgba(0,0,0,.28);width:min(480px,100%);padding:16px 18px}
+  .dlg h3{margin:0 0 8px;font-size:14px;color:var(--acc)}
+  .dlg input[type=text]{width:100%;font-family:var(--mono);padding:7px 9px}
+  .dlg .dlgerr{color:#b91c1c;font-size:12px;min-height:18px;margin:6px 0 2px}
+  .dlg .dlgbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px;flex-wrap:wrap}
+  @media (max-width:700px){
+    .page,.rdpage{padding:10px 8px 16px !important}
+    #kpis,#sdOut,#rdKpi,#rearKPI,.kpis,.kpirow{grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr))}
+    #pg-opt .row label,#rdOptBox .row label{min-width:104px}
+    #pg-opt input[type=number],#rdOptBox input[type=number]{max-width:96px}
+    header{padding:8px 10px}.tabs{padding:8px}
+    .hp{max-width:100%}
+  }
 </style>
 </head>
 <body>
@@ -1242,6 +1264,20 @@
     if(!r.ok){alert(r.msg);inp.value=suffix(mode,def);return;}
     inp.value=r.val;
   });
+  /* 输入即保存（合法才存，不弹窗）：改名后直接关窗、未失焦也不丢 */
+  document.addEventListener('input',function(e){
+    var inp=e.target;
+    if(!inp||!inp.dataset||!inp.dataset.hpnameDef)return;
+    set(inp.dataset.hpnameMode,inp.dataset.hpnameDef,inp.value);
+  });
+  function flushNames(){
+    document.querySelectorAll('input[data-hpname-def]').forEach(function(inp){
+      set(inp.dataset.hpnameMode,inp.dataset.hpnameDef,inp.value);
+    });
+    save();
+  }
+  window.addEventListener('pagehide',flushNames);
+  window.addEventListener('beforeunload',flushNames);
   document.addEventListener('click',function(e){
     var id=e.target&&e.target.id;
     if(id==='btnHpNameReset')reset('front');
@@ -2569,7 +2605,7 @@ const toeAllSpan = failedN ? NaN : Math.max.apply(null, rows.map(r => r.toeRaw))
       const url = cv.toDataURL("image/png");
       const link = document.createElement("a");
       link.href = url;
-      link.download = `优化后几何_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`;
+      link.download = `FSAE_front_opt_geometry_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`;
       document.body.appendChild(link); link.click(); link.remove();
     } catch (e) { alert("导出失败：" + e.message); }
   }
@@ -3799,7 +3835,7 @@ $("btnEx").addEventListener("click", () => {
     const v = new Float64Array(verts.length * 3), t = new Uint32Array(tris.length * 3);
     verts.forEach((p, i) => { v[i * 3] = p[0]; v[i * 3 + 1] = p[1]; v[i * 3 + 2] = p[2]; });
     tris.forEach((p, i) => { t[i * 3] = p[0]; t[i * 3 + 1] = p[1]; t[i * 3 + 2] = p[2]; });
-    return { v: 1, name: meta.name || "", savedAt: meta.savedAt || Date.now(),
+    return { v: 1, kind: meta.kind || "mesh", name: meta.name || "", savedAt: meta.savedAt || Date.now(),
              nV: verts.length, nT: tris.length, verts: v.buffer, tris: t.buffer };
   }
   async function saveFramePersist(meta, verts, tris) {
@@ -3809,12 +3845,20 @@ $("btnEx").addEventListener("click", () => {
       try { localStorage.removeItem(FRAME_LS_KEY); } catch (e) {}
       return "IndexedDB";
     } catch (idbErr) {
-      const packed = JSON.stringify({ v: 1, name: rec.name, savedAt: rec.savedAt, nV: rec.nV, nT: rec.nT,
+      const packed = JSON.stringify({ v: 1, kind: rec.kind, name: rec.name, savedAt: rec.savedAt, nV: rec.nV, nT: rec.nT,
         verts: frameB64Encode(rec.verts), tris: frameB64Encode(rec.tris) });
       if (packed.length > 4500000) throw new Error("网格过大且 IndexedDB 不可用");
       localStorage.setItem(FRAME_LS_KEY, packed);   // 超限会抛错，由调用方提示
       return "localStorage";
     }
+  }
+  /* 用户明确选内置车架：记下选择，重启不再复活之前导入的车架 */
+  async function saveBuiltinFrameChoice() {
+    const rec = { v: 1, builtin: true, savedAt: Date.now() };
+    let ok = false;
+    try { await frameIdbOp("readwrite", st => st.put(rec, FRAME_KEY)); ok = true; } catch (e) {}
+    try { localStorage.setItem(FRAME_LS_KEY, JSON.stringify(rec)); ok = true; } catch (e) {}
+    if (!ok) throw new Error("无法保存内置车架选择");
   }
   async function clearFramePersist() {
     const tomb = { v: 1, cleared: true, savedAt: Date.now() };
@@ -3831,7 +3875,7 @@ $("btnEx").addEventListener("click", () => {
         const raw = localStorage.getItem(FRAME_LS_KEY);
         if (raw) {
           const j = JSON.parse(raw);
-          rec = j.cleared ? j : { v: 1, name: j.name, savedAt: j.savedAt, nV: j.nV, nT: j.nT,
+          rec = (j.cleared || j.builtin) ? j : { v: 1, kind: j.kind, name: j.name, savedAt: j.savedAt, nV: j.nV, nT: j.nT,
                                   verts: frameB64Decode(j.verts), tris: frameB64Decode(j.tris) };
         }
       } catch (e) { rec = null; }
@@ -3839,15 +3883,30 @@ $("btnEx").addEventListener("click", () => {
     return rec;
   }
   async function restorePersistedFrame() {
-    let rec = null;
+    const pending = loadFramePersist();
+    let rec = null, timedOut = false;
     try {
-      rec = await Promise.race([loadFramePersist(),
+      rec = await Promise.race([pending,
         new Promise((_, rej) => setTimeout(() => rej(new Error("读取超时")), 4000))]);
-    } catch (e) { return false; }
+    } catch (e) { timedOut = true; }
+    if (timedOut) {
+      /* IndexedDB 慢不是没保存：先走内置占位，读到后只要用户没手动载入
+         就换回已保存车架（旧实现超时即丢弃结果，表现为车架变回内置）。 */
+      pending.then(r2 => { if (r2 && !FR._userLoaded) applyFrameRecord(r2); }).catch(() => {});
+      return false;
+    }
+    return applyFrameRecord(rec);
+  }
+  function applyFrameRecord(rec) {
     if (!rec || FR._userLoaded) return !!rec;   // 无记录→走内置；用户已手动载入→不覆盖
     if (rec.cleared) return true;               // 用户清空过：保持无车架，不回内置
+    if (rec.builtin) {                          // 用户选过内置：保持内置
+      try { if (loadBuiltinFrame()) afterLoad(); } catch (e) {}
+      return true;
+    }
     try {
-      if (!(rec.nV > 0) || !(rec.nT > 0) || rec.nV > 500000 || rec.nT > 1000000) return false;
+      const isCloud = rec.kind === "cloud";
+      if (!(rec.nV > 0) || rec.nV > 500000 || (!isCloud && !(rec.nT > 0)) || rec.nT > 1000000) return false;
       const vf = new Float64Array(rec.verts), ti = new Uint32Array(rec.tris);
       if (vf.length !== rec.nV * 3 || ti.length !== rec.nT * 3) return false;
       const V = new Array(rec.nV), T = new Array(rec.nT);
@@ -3861,7 +3920,7 @@ $("btnEx").addEventListener("click", () => {
         if (!t.every(x => x < rec.nV)) return false;
         T[i] = t;
       }
-      FR.buildMesh(V, T);
+      if (isCloud) FR.buildCloud(V); else FR.buildMesh(V, T);
       FR.meta = { name: rec.name || "已保存车架", savedAt: rec.savedAt || null };
       FR.persistNote = "已保存，刷新自动恢复";
       afterLoad();
@@ -3915,7 +3974,8 @@ $("btnEx").addEventListener("click", () => {
   }
 
   /* ---------- 示例车架（几根管子，测试/演示） ---------- */
-  window.frameDemoLoad = () => { FR._userLoaded = true; if (!loadBuiltinFrame()) demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad(); };
+  window.frameDemoLoad = () => { FR._userLoaded = true; if (!loadBuiltinFrame()) demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad();
+    saveBuiltinFrameChoice().catch(() => {}); };
   function demoFrame() {
     const V = [], T = [];
     const tube = (a, b, r, n) => {
@@ -4094,7 +4154,11 @@ $("btnEx").addEventListener("click", () => {
         try {
           const r = parseSTEP(await f.text());
           if (!r.pts.length) throw new Error("未找到 CARTESIAN_POINT");
-          FR._userLoaded = true; FR.buildCloud(r.pts); FR.meta = null; FR.persistNote = ""; afterLoad();
+          FR._userLoaded = true; FR.buildCloud(r.pts);
+          FR.meta = { name: f.name, savedAt: Date.now() }; FR.persistNote = "保存中…"; afterLoad();
+          saveFramePersist({ name: f.name, savedAt: FR.meta.savedAt, kind: "cloud" }, r.pts, []).then(where => {
+            FR.persistNote = "已保存（" + where + "），刷新自动恢复"; renderFrameInfo();
+          }).catch(err => { FR.persistNote = "保存失败（" + err.message + "），刷新后需重新导入"; renderFrameInfo(); });
           $("frInfo").innerHTML += `　（<b style="color:#c0392b">网格转换失败，已回退点云近似，不能用于距离判定：${convErr.message}</b>）`;
           alert("STEP 网格转换失败：" + convErr.message + "\n已回退点云近似（不能用于距离判定）。");
         } catch (err) {
@@ -4107,7 +4171,8 @@ $("btnEx").addEventListener("click", () => {
       }
     });
 
-    if ($("btnDemoFr")) $("btnDemoFr").onclick = () => { FR._userLoaded = true; if (!loadBuiltinFrame()) demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad(); };
+    if ($("btnDemoFr")) $("btnDemoFr").onclick = () => { FR._userLoaded = true; if (!loadBuiltinFrame()) demoFrame(); FR.meta = null; FR.persistNote = ""; afterLoad();
+      saveBuiltinFrameChoice().catch(err => alert("内置车架已载入，但保存选择失败：" + err.message)); };
     if ($("btnClrFr")) $("btnClrFr").onclick = () => {
       FR._userLoaded = true; FR.clear();
       if ($("fStep")) $("fStep").value = "";
@@ -9155,7 +9220,7 @@ window.GL3D = (function () {
       camGain: null, camP2P: 2.0, toeSpan: 0.20, castP2P: 0.20, kpiP2P: 2.0, mrHeaveSpan: 0.20, mrRollSpan: 0.20,
       camRoll: null, toeRoll: 0.20, rcRoll: 2, rc: null, mrHeave: null, mrRoll: null
     };
-    const FOLLOW = ['camGain', 'camRoll', 'mrHeave', 'mrRoll'];   // 跟随当前值（camRoll 优先罚分见 resid）
+    const FOLLOW = ['camGain', 'camRoll', 'rc', 'mrHeave', 'mrRoll'];   // 跟随当前值（同前悬/直推等式目标；camRoll 优先罚分见 resid）
     /* 达标容差与前悬 OPT_TOL 同口径；le = 上限型（≤ 目标+容差达标） */
     const RTOL = { camGain: 0.02, camRoll: 0.033, toeSpan: 0.02, camP2P: 0.05, castP2P: 0.02, kpiP2P: 0.05,
       mrHeaveSpan: 0.006, mrRollSpan: 0.006, toeRoll: 0.03, rcRoll: 0.3, rc: 1.5, mrHeave: 0.02, mrRoll: 0.02 };
@@ -9502,6 +9567,7 @@ window.GL3D = (function () {
           r0 = evalAll(); base = r0;
           /* 跟随当前值的目标未填（未进过⑩页）时以优化前当前值填入 */
           if (TG.camGain == null && isFinite(r0.gain)) TG.camGain = +r0.gain.toFixed(3);
+          if (TG.rc == null && !rFollowEdited.rc && isFinite(r0.rc)) TG.rc = +r0.rc.toFixed(3);   // 手改清空 = 不参与，不回填
           if (TG.mrHeave == null && isFinite(r0.mrHeave)) TG.mrHeave = +r0.mrHeave.toFixed(4);
           if (TG.mrRoll == null && isFinite(r0.mrRoll)) TG.mrRoll = +r0.mrRoll.toFixed(4);
           frameEligible = FRAME_PTS.filter(k => isFinite(r0.dd[k]) && r0.dd[k] <= 35);
@@ -9759,12 +9825,12 @@ window.GL3D = (function () {
       for (const [k] of RTG_UI) { const e = $('rtgcur_' + k); if (!e) continue;
         const v = k === 'camGain' ? cur.gain : cur[k];
         e.textContent = '当前 ' + (isFinite(v) ? (+v).toFixed(4) : '—'); }
-      /* gain/MR 跟随当前值：未手改的项每次进⑩页同步（同前悬 syncOptTgt） */
+      /* gain/RC/MR 跟随当前值：未手改的项每次进⑩页同步（同前悬 syncOptTgt） */
       for (const k of ROPT.FOLLOW) {
         const inp = $('rtg_' + k); if (!inp || inp.dataset.edit === '1' || rFollowEdited[k]) continue;
         const v = k === 'camGain' ? cur.gain : cur[k];
         if (!isFinite(v)) continue;
-        const sd = (+v).toFixed(k === 'camGain' ? 3 : 4);
+        const sd = (+v).toFixed(k === 'camGain' || k === 'rc' ? 3 : 4);
         if (inp.dataset.def !== undefined && inp.value !== '' && inp.value !== inp.dataset.def) {
           inp.dataset.edit = '1'; rFollowEdited[k] = true; continue;   // 外部已改，视为手改
         }
@@ -10612,7 +10678,15 @@ window.GL3D = (function () {
   const $ = id => document.getElementById(id);
   const pad = n => (n < 10 ? "0" + n : "" + n);
   let quiet = 0;                          // >0：正在应用配置，屏蔽自动保存
-  let timer = 0, cur = "front";
+  let cur = "front";
+  /* 持久化状态（按模式）：ready=本机保存已恢复进内存（或本无保存）；
+     dirty=有未落盘改动；blocked=本机保存损坏/版本更新，禁止自动覆盖，
+     直到用户在该模式明确编辑/导入/恢复默认。flush 只写 dirty 的模式，
+     绝不把未恢复的模板默认值盖掉已保存的用户数据。 */
+  const timers = { front: 0, rear: 0 };
+  const ready = { front: false, rear: false };
+  const dirty = { front: false, rear: false };
+  const blocked = { front: false, rear: false };
   const BOOT = { front: null, rear: null };
 
   const mode = () => (window.MODE === "rear" ? "rear" : "front");
@@ -10881,7 +10955,7 @@ window.GL3D = (function () {
     } else if (bad.length) {
       console.warn("[CFG] 恢复时忽略非法字段：", bad.join("；"));
     }
-    if (opts.save !== false) autosave(m, true);
+    if (opts.save !== false) autosave(m, true, !opts.silent);
     return true;
   }
 
@@ -10890,7 +10964,7 @@ window.GL3D = (function () {
     const m = mode();
     let cfg;
     try { cfg = captureFull(m); } catch (e) { msg(m, "导出失败：" + e.message, false); return null; }
-    const name = "FSAE_配置_" + m + "_" + stamp(Date.now()) + ".json";
+    const name = "FSAE_config_" + m + "_" + stamp(Date.now()) + ".json";
     const text = JSON.stringify(cfg, null, 2);
     try {
       const blob = new Blob([text], { type: "application/json;charset=utf-8" });
@@ -10928,20 +11002,36 @@ window.GL3D = (function () {
   }
 
   /* ---------------- 自动保存 ---------------- */
-  function autosave(m, immediate) {
-    if (quiet) return;
-    m = m || mode();
-    clearTimeout(timer);
-    const run = () => {
-      if (quiet || !LS.ok) return;
-      let cfg;
-      try { cfg = captureFull(m); } catch (e) { return; }
-      cfg.savedAt = new Date().toISOString();
-      LS.set(lsKey(m), JSON.stringify(cfg));
-    };
-    if (immediate) run(); else timer = setTimeout(run, 500);
+  function writeCfg(m) {
+    if (!ready[m] || blocked[m]) return false;   // 未恢复/被保护：不覆盖本机保存
+    let cfg;
+    try { cfg = captureFull(m); } catch (e) { return false; }
+    cfg.savedAt = new Date().toISOString();
+    if (!LS.set(lsKey(m), JSON.stringify(cfg))) {
+      console.warn("[CFG] " + MNAME[m] + "自动保存失败（localStorage 不可用或已满），改动尚未落盘。");
+      return false;
+    }
+    dirty[m] = false;
+    return true;
   }
-  function flush() { clearTimeout(timer); autosave(mode(), true); }
+  /* explicit=true 表示用户在该模式的明确编辑/导入：可解除 blocked 保护 */
+  function autosave(m, immediate, explicit) {
+    if (quiet) return;
+    m = (m === "rear") ? "rear" : "front";
+    if (explicit) blocked[m] = false;
+    if (!ready[m]) return;                       // 启动恢复完成前不保存（防默认值覆盖）
+    dirty[m] = true;
+    clearTimeout(timers[m]);                     // 两模式各一个防抖计时，互不取消
+    if (immediate) writeCfg(m);
+    else timers[m] = setTimeout(() => { timers[m] = 0; if (!quiet) writeCfg(m); }, 500);
+  }
+  /* 关窗/切后台/切模式时落盘：只写有未保存改动的模式，其余模式一律不碰 */
+  function flush() {
+    for (const m of ["front", "rear"]) {
+      clearTimeout(timers[m]); timers[m] = 0;
+      if (dirty[m]) writeCfg(m);
+    }
+  }
 
   /* ---------------- 角落提示 + 恢复默认 ---------------- */
   function badge(iso) {
@@ -10980,6 +11070,7 @@ window.GL3D = (function () {
       }, m, { silent: true });
     } catch (e) { console.warn(e); }
     quiet--;
+    clearTimeout(timers[m]); timers[m] = 0; dirty[m] = false; blocked[m] = false; ready[m] = true;
     LS.del(lsKey(m));
     try { if (window.undoClear) window.undoClear(); } catch (e) {}   // 恢复默认后旧的应用/撤销栈已失效
     badge(null);
@@ -10987,31 +11078,41 @@ window.GL3D = (function () {
   }
 
   /* ---------------- 恢复 ---------------- */
-  function restore(m) {
-    m = m || mode();
+  function restore(m, showBadge) {
+    m = (m === "rear") ? "rear" : "front";
     const raw = LS.get(lsKey(m));
-    if (!raw) { badge(null); return false; }
+    if (!raw) { ready[m] = true; if (showBadge) badge(null); return false; }
     let cfg;
-    try { cfg = JSON.parse(raw); } catch (e) { LS.del(lsKey(m)); badge(null); return false; }
+    try { cfg = JSON.parse(raw); } catch (e) {
+      /* 损坏的保存不删除、不覆盖：先保护起来，用户明确编辑/导入后才重写 */
+      blocked[m] = true; ready[m] = true;
+      console.warn("[CFG] " + MNAME[m] + "本机保存无法解析，已保留原数据不覆盖。");
+      if (showBadge) badge(null);
+      return false;
+    }
     const v = validate(cfg, m);
-    if (v.errs.length || v.schema !== SCHEMA) {        // 版本不符 → 丢弃旧缓存
-      LS.del(lsKey(m)); badge(null);
-      console.warn("[CFG] 丢弃不兼容的本地缓存：", v.errs.join(" "));
+    if (v.errs.length || v.schema !== SCHEMA) {
+      blocked[m] = true; ready[m] = true;   // 版本不符（可能来自更新的程序）：不丢弃、不覆盖
+      console.warn("[CFG] " + MNAME[m] + "本机保存版本不兼容，已保留原数据不覆盖：", v.errs.join(" "));
+      if (showBadge) badge(null);
       return false;
     }
     let tplReset = false;
     const tplVer = (m === "front") ? FRONT_TEMPLATE_VER : REAR_TEMPLATE_VER;
-    if (cfg.templateVer !== tplVer) {
+    /* 模板换版重置只对已知旧版本执行一次（落盘后 templateVer 更新，不再重复）；
+       未知版本（可能来自更新的程序）一律保留用户硬点，只更新版本戳。 */
+    const knownOld = (m === "front")
+      ? (cfg.templateVer === undefined || cfg.templateVer === "1213")
+      : (cfg.templateVer === undefined || cfg.templateVer === "aa1218");
+    if (cfg.templateVer !== tplVer && knownOld) {
       tplReset = true;
-      /* 模板换版：旧缓存硬点/⑩目标丢弃回新模板；参数/载荷/阈值/通用输入保留。
-         例外：1213→1213b 只是参数口径修正，硬点/目标保留，只把静态锚定
-         toe/cam 与弹簧刚度 k 回模板（旧缓存曾把 toe −0.5、k = 40 盖过新默认）。 */
+      /* 例外：1213→1213b 只是参数口径修正，硬点/目标保留，只把静态锚定
+         toe/cam 与弹簧刚度 k 回模板（旧缓存曾把 toe −0.5、k = 40 盖过新默认）。
+         后悬 aa1218/更早 → aa1226 截图定版：只重置硬点，参数/目标/载荷保留。 */
       if (m === "front" && cfg.templateVer === "1213") {
         if (cfg.params) { delete cfg.params.toe; delete cfg.params.cam; delete cfg.params.k; }
-      } else if (m === "rear" && cfg.templateVer === "aa1218") {
-        cfg.hp = {};   /* 1226 截图定版：只重置硬点，⑩目标保留 */
       } else {
-        cfg.hp = {}; cfg.targets = {};
+        cfg.hp = {};
         if (m === "front" && cfg.params) { delete cfg.params.toe; delete cfg.params.cam; delete cfg.params.k; }
       }
       if (m === "rear") {
@@ -11025,16 +11126,19 @@ window.GL3D = (function () {
       console.info("[CFG] " + MNAME[m] + "模板已更新为 " + tplVer + "，旧缓存硬点已重置为新模板。");
     }
     const ok = applyCfg(cfg, m, { silent: true, save: false });
-    if (!ok) { badge(null); return false; }
-    if (tplReset) autosave(m, true);   // 立刻以新模板版本落盘，避免下次刷新重复重置
-    badge(cfg.savedAt);
+    ready[m] = true;
+    if (!ok) { blocked[m] = true; if (showBadge) badge(null); return false; }
+    if (cfg.templateVer !== tplVer) { dirty[m] = true; writeCfg(m); }  // 落新版本戳，避免下次重复重置
+    if (showBadge) badge(cfg.savedAt);
     return true;
   }
 
   /* ---------------- 事件绑定 ---------------- */
-  function inScope(el) {
-    if (!el || !el.closest) return false;
-    return !!(el.closest("#pagesFront") || el.closest("#pagesRear"));
+  function scopeMode(el) {   // 按输入框所在页面判定模式，不看当前显示模式
+    if (!el || !el.closest) return null;
+    if (el.closest("#pagesFront")) return "front";
+    if (el.closest("#pagesRear")) return "rear";   // 后悬直推页不在此列（独立保存）
+    return null;
   }
   function bind() {
     const exp = { front: $("btnCfgExp"), rear: $("rBtnCfgExp") };
@@ -11060,28 +11164,31 @@ window.GL3D = (function () {
         });
       }
     }
-    document.addEventListener("input", ev => { if (!quiet && inScope(ev.target)) autosave(mode()); }, true);
-    document.addEventListener("change", ev => { if (!quiet && inScope(ev.target)) autosave(mode()); }, true);
+    document.addEventListener("input", ev => { const m = scopeMode(ev.target); if (!quiet && m) autosave(m, false, true); }, true);
+    document.addEventListener("change", ev => { const m = scopeMode(ev.target); if (!quiet && m) autosave(m, false, true); }, true);
     window.addEventListener("pagehide", () => { try { flush(); } catch (e) {} });
+    window.addEventListener("beforeunload", () => { try { flush(); } catch (e) {} });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { try { flush(); } catch (e) {} } });
+    /* 前/后悬与解耦/直推切换按钮走内部 setMode（绕过 window.setMode 包装）：
+       切换前把未落盘改动写掉，不依赖包装是否被调用。 */
+    document.addEventListener("click", ev => {
+      const b = ev.target && ev.target.closest &&
+        ev.target.closest(".axb,#rearModeDirect,#rearModeDecoupled");
+      if (b) { try { flush(); } catch (e) {} }
+    }, true);
   }
   let pending = null;
 
-  /* 模式切换：存旧模式的、读新模式的 */
+  /* 模式切换：两模式启动时都已恢复，切换只落盘未保存改动，
+     不再从 localStorage 重读覆盖内存状态（旧实现只恢复当前模式，
+     另一模式打开是模板默认值，关窗 flush 还会把保存盖成默认值）。 */
   function patchSetMode() {
     const orig = window.setMode;
     if (typeof orig !== "function" || orig.__cfg) return;
     window.setMode = function (m, tab, silent) {
-      const nm = (m === "rear") ? "rear" : "front";
-      /* 先把「旧模式」当前输入落盘（此时 DOM 还是旧模式的，mode() 还没变） */
-      if (nm !== cur) { try { clearTimeout(timer); autosave(cur, true); } catch (e) {} }
+      try { flush(); } catch (e) {}
       const r = orig.apply(this, arguments);
-      try {
-        if (nm !== cur) {
-          cur = nm;
-          setTimeout(() => { try { restore(nm); } catch (e) { console.warn(e); } }, 0);
-        }
-      } catch (e) { console.warn(e); }
+      cur = (m === "rear") ? "rear" : "front";
       return r;
     };
     window.setMode.__cfg = 1;
@@ -11093,9 +11200,12 @@ window.GL3D = (function () {
     try { BOOT.front = captureFull("front"); } catch (e) { console.warn(e); }
     try { BOOT.rear = captureFull("rear"); } catch (e) { console.warn(e); }
     cur = mode();
-    let restored = false;
-    try { restored = restore(cur); } catch (e) { console.warn(e); }
-    if (!restored && !LS.get(lsKey(cur))) { try { autosave(cur, true); } catch (e) {} }
+    /* 前悬、后悬解耦启动时全部恢复（后悬直推由其模块独立恢复）；
+       无保存时不写默认值，首次改动才落盘。先恢复非当前模式，
+       最后恢复当前模式并显示提示。 */
+    const other = (cur === "rear") ? "front" : "rear";
+    try { restore(other, false); } catch (e) { console.warn(e); ready[other] = true; }
+    try { restore(cur, true); } catch (e) { console.warn(e); ready[cur] = true; }
     patchSetMode();
     if (!LS.ok) console.info("[CFG] localStorage 不可用：自动保存已静默关闭（导出/导入不受影响）。");
   }
@@ -11110,6 +11220,7 @@ window.GL3D = (function () {
     importText: importText,
     importFile: importFile,
     autosave: autosave,
+    flush: flush,
     restore: restore,
     reset: resetAll,
     defaults: m => (io(m || mode()).defaults ? io(m || mode()).defaults() : null),
@@ -11156,6 +11267,7 @@ window.GL3D = (function () {
     wc: 'wheel_center', prod_outer: 'prod_outer', damper_lower: 'damper_lower', damper_upper: 'damper_upper' };
   var SEED_TAG = { prod_outer: 1, damper_upper: 1 };
   var mode = 'decoupled';            // 'decoupled' | 'direct'
+  var persistBlocked = false;        // 本机保存损坏/格式未知：明确编辑前不覆盖
   var S = null;                      // 直推状态 {hp, par, opt, load, rollDeg}
   var RESD = null, dirty = true;
   var OPTD = null;                   // 最近一次直推优化 {oldHP,newHP,oldM,newM}
@@ -11204,7 +11316,7 @@ window.GL3D = (function () {
     } catch (e) {}
     var st = { ver: DIRECT_VER, hp: hp, par: par, rollDeg: 1.5,
       opt: { tg: { gain: null, camP2P: 2.0, toeSpan: 0.2, castP2P: 0.2, kpiP2P: 2.0, mrSpan: 0.2, camRoll: null, toeRoll: 0.2, rcRoll: 2, rc: null, mr: null },
-             vars: ['lca_f', 'lca_r', 'uca_f', 'uca_r', 'tr_i', 'prod_outer', 'damper_upper'],
+             vars: ['lca_f', 'lca_r', 'uca_f', 'uca_r', 'tr_i', 'prod_outer', 'damper_upper'], tgEdit: {}, tgDef: {},
              wT: 17, wS: 50, wF: 33, wR: 0, iters: 30, box: 35, tilt: 6 },
       load: { Fz: 691.6, Fy: 0, Fx: 0, m: 170, fr: 45, trackF: 1210, trackR: 1200, kf: '', kr: '', mu: 1.4, ay: 0, ax: 0, az: 1, share: 50, manual: 0 },
       thresholds: null, baseline: null };
@@ -11232,7 +11344,9 @@ window.GL3D = (function () {
       if (!raw) return;
       var o = JSON.parse(raw);
       if (o && (o.mode === 'direct' || o.mode === 'decoupled')) mode = o.mode;
-      if (o && o.ver === DIRECT_VER && validState(o.S)) {
+      if (o && o.ver !== '20261218-rear-direct-pt2' && validState(o.S)) {
+        /* 当前版本与未知版本（可能来自更新的程序）只要结构合法就原样恢复，
+           不做模板迁移、不清用户硬点；已知旧版 pt2 才走下面的迁移。 */
         S = o.S;
         if (S.opt && S.opt.tg && +S.opt.tg.mrSpan === 0.5) S.opt.tg.mrSpan = 0.2;   // ΔMR 判据 0.5→0.2 迁移
         delete S.par.fzMode; delete S.par.preload; delete S.par.Fz0; delete S.par.kt;   // 旧胎荷/预载/kt 字段忽略
@@ -11240,7 +11354,7 @@ window.GL3D = (function () {
         if (vehP.wb > 0) S.par.wb = vehP.wb;   // 轴距/重心高以整车参数单源为准
         if (vehP.hcg > 0) S.par.hcg = vehP.hcg;
         syncLower(S);
-      } else if (o) {
+      } else if (o && (o.ver === '20261218-rear-direct-pt2' || o.ver === undefined)) {
         /* 模板恢复（shot-opt1r）：逐字段比对 pt2 默认，仍为 pt2 值的字段
            回到恢复后默认（seedState），用户改过的字段原样保留。 */
         S = seedState();
@@ -11280,10 +11394,14 @@ window.GL3D = (function () {
         if (o.S && isFinite(+o.S.rollDeg)) S.rollDeg = +o.S.rollDeg;
         dirty = true;
         save();
+      } else if (o) {
+        persistBlocked = true;   // 结构不合法/未知格式：保留原数据，编辑后才重写
+        console.warn('[RD] 直推本机保存无法识别，已保留原数据不覆盖。');
       }
-    } catch (e) {}
+    } catch (e) { persistBlocked = true; }
   }
   function save() {
+    if (!S || persistBlocked) return;
     try { localStorage.setItem(LSKEY, JSON.stringify({ mode: mode, ver: DIRECT_VER, S: S })); } catch (e) {}
   }
   function ensureS() { if (!S) { S = seedState(); save(); } return S; }
@@ -11383,7 +11501,7 @@ window.GL3D = (function () {
       targets: clone(S.opt), loads: clone(S.load), rollDeg: S.rollDeg,
       thresholds: clone(S.thresholds || null), baseline: clone(S.baseline || null),
       inputs: { par: clone(S.par), opt: clone(S.opt), load: clone(S.load) } };
-    var name = 'FSAE_配置_rear-direct_' + rdStamp(Date.now()) + '.json';
+    var name = 'FSAE_config_rear-direct_' + rdStamp(Date.now()) + '.json';
     var text = JSON.stringify(cfg, null, 2);
     window.RD_LAST_EXPORT = { name: name, text: text, cfg: cfg };
     try {
@@ -11428,6 +11546,11 @@ window.GL3D = (function () {
         });
       }
       if (Array.isArray(opt.vars)) st.opt.vars = opt.vars.filter(function (k) { return KEYS.indexOf(k) >= 0; });
+      if (opt.tgEdit && typeof opt.tgEdit === 'object') { st.opt.tgEdit = {};
+        Object.keys(opt.tgEdit).forEach(function (k) { if (opt.tgEdit[k]) st.opt.tgEdit[k] = 1; }); }
+      if (opt.tgDef && typeof opt.tgDef === 'object') { st.opt.tgDef = {};
+        Object.keys(opt.tgDef).forEach(function (k) {
+          if (isFinite(+opt.tgDef[k])) st.opt.tgDef[k] = +opt.tgDef[k]; }); }
       ['wT', 'wS', 'wF', 'wR', 'iters', 'box', 'tilt'].forEach(function (k) {
         if (opt[k] === undefined) return;
         if (isFinite(+opt[k])) st.opt[k] = +opt[k]; else bad.push('优化参数 ' + k);
@@ -11808,11 +11931,15 @@ window.GL3D = (function () {
   }
 
   function bindDom(box) {
+    /* 用户在直推页明确编辑/操作后才允许重写被保护的本机保存 */
+    ['input', 'change', 'click'].forEach(function (t) {
+      box.addEventListener(t, function () { persistBlocked = false; }, true);
+    });
     box.addEventListener('input', function (e) {
       var el = e.target, id = el.id || '';
       var stateIds = ['rdLd', 'rdPcam', 'rdPtoe', 'rdPk', 'rdPtire', 'rdPrim', 'rdPtirew', 'rdPtrack',
                       'rdRollDeg', 'rdFz', 'rdFy', 'rdFx',
-                      'rdOptWT', 'rdOptWS', 'rdOptWF', 'rdOptIter', 'rdOptCap'];
+                      'rdOptWT', 'rdOptWS', 'rdOptWF', 'rdOptWR', 'rdOptIter', 'rdOptCap', 'rdOptTilt'];
       if ((el.dataset && (el.dataset.rdk || el.dataset.rdtg)) || stateIds.indexOf(id) >= 0) {
         if (el.value === '' && !(el.dataset && el.dataset.rdtg)) { /* 空值不改状态，不入栈 */ }
         else if (el.value !== '' && !isFinite(parseFloat(el.value))) { /* 非法值不改状态 */ }
@@ -11854,11 +11981,19 @@ window.GL3D = (function () {
       if (id === 'rd3dT') { V3.travel = +el.value; $('rd3dTv').textContent = V3.travel.toFixed(1); draw3d({ modelOnly: true }); return; }
       if (el.dataset && el.dataset.rdtg) {
         var tv2 = el.value === '' ? null : parseFloat(el.value);
-        S.opt.tg = S.opt.tg || {};
+        S.opt.tg = S.opt.tg || {}; S.opt.tgEdit = S.opt.tgEdit || {};
+        S.opt.tgEdit[el.dataset.rdtg] = 1;   // 手改/清空后不再自动跟随当前值
         S.opt.tg[el.dataset.rdtg] = isFinite(tv2) ? tv2 : null; save(); return;
       }
-      var optNum = { rdOptWT: 'wT', rdOptWS: 'wS', rdOptWF: 'wF', rdOptIter: 'iters', rdOptCap: 'box' };
-      if (optNum[id]) { var ov = parseFloat(el.value); if (isFinite(ov)) { S.opt[optNum[id]] = ov; save(); } return; }
+      var optNum = { rdOptWT: 'wT', rdOptWS: 'wS', rdOptWF: 'wF', rdOptWR: 'wR',
+                     rdOptIter: 'iters', rdOptCap: 'box', rdOptTilt: 'tilt' };
+      if (optNum[id]) { var ov = parseFloat(el.value);
+        if (isFinite(ov)) {
+          if (['wT', 'wS', 'wF', 'wR'].indexOf(optNum[id]) >= 0) {
+            S.opt[optNum[id]] = Math.max(0, Math.min(100, ov));
+            rdWRebalance(optNum[id]);   // 合计恒 100%，同前悬
+          } else { S.opt[optNum[id]] = ov; save(); }
+        } return; }
     });
     box.addEventListener('change', function (e) {
       var el = e.target;
@@ -11906,7 +12041,11 @@ window.GL3D = (function () {
         return;
       }
       if (el.id === 'rdOptRun') { runOpt(); return; }
-      if (el.id === 'rdOptTgNow') { S.opt.tg = null; save(); buildOpt(); return; }
+      if (el.id === 'rdOptCancel') { rdOptCancelRun(); return; }
+      if (el.id === 'rdOptPri') { rdWSet(83, 0, 17, 0); runOpt(); return; }
+      if (el.id === 'rdOptWDef') { rdWSet(17, 50, 33, 0); return; }
+      if (el.id === 'rdOptUndo') { restoreOpt(); return; }
+      if (el.id === 'rdOptTgNow') { S.opt.tg = null; S.opt.tgEdit = {}; S.opt.tgDef = {}; save(); buildOpt(); return; }
       if (el.id === 'rdOptApply' || el.id === 'rdCmpApply') { applyOpt(); return; }
       if (el.id === 'rdCmpRestore') { restoreOpt(); return; }
     });
@@ -12532,15 +12671,158 @@ window.GL3D = (function () {
   var OPT_VARS = ['lca_f', 'lca_r', 'uca_f', 'uca_r', 'tr_i', 'tr_o', 'prod_outer', 'damper_upper'];
   var OPT_CAP = { tr_o: 10 };   // 束角拉杆外点单独位移上限 mm
   var OPT_TG = [['gain', '外倾增益 °/25mm'], ['camP2P', 'Δcamber 峰峰 ≤ °'], ['toeSpan', 'toe 摆幅 ≤ °'], ['castP2P', 'Δcaster 峰峰 ≤ °'], ['kpiP2P', 'ΔKPI 峰峰 ≤ °'], ['mrSpan', 'ΔMR 峰峰 ≤'], ['camRoll', '侧倾外倾变化率 °/°'], ['toeRoll', 'Δtoe（侧倾 ±1.5°）≤ °'], ['rcRoll', 'ΔRC 高度（侧倾 ±1.5°）≤ mm'], ['rc', 'RC 高度（含轮胎压缩） mm'], ['mr', 'MR']];
+  /* 达标口径同前悬：上限型（le）超上限即未达标标红；等式型按 OPT_TOL 容差。
+     目标清空或目标权重为 0 不计入达标。 */
+  var RD_TG_LE = { camP2P: 1, toeSpan: 1, castP2P: 1, kpiP2P: 1, mrSpan: 1, toeRoll: 1, rcRoll: 1 };
+  var RD_TOL = { gain: 0.02, camP2P: 0.05, toeSpan: 0.02, castP2P: 0.02, kpiP2P: 0.05,
+                 mrSpan: 0.006, camRoll: 0.033, toeRoll: 0.03, rcRoll: 0.3, rc: 1.5, mr: 0.02 };
+  var RD_OPT_RUN = null;   // 运行中的异步优化 {cancelled,done,total,timer}
+  function rdTgPass(k, v, tg) {
+    if (tg == null || !isFinite(tg) || !isFinite(v)) return null;
+    return RD_TG_LE[k] ? v <= tg : Math.abs(v - tg) <= (RD_TOL[k] || 0.1);
+  }
+  function rdAttain(newM, tg) {
+    var bad = [], n = 0;
+    OPT_TG.forEach(function (q) {
+      if (!tg || tg[q[0]] == null || !isFinite(tg[q[0]]) || !(S.opt.wT > 0)) return;
+      n++;
+      if (!rdTgPass(q[0], newM[q[0]], tg[q[0]])) bad.push(q[1]);
+    });
+    return { n: n, ok: n - bad.length, bad: bad };
+  }
+  /* 默认目标：等式型（外倾增益/侧倾外倾变化率/RC/MR）跟随当前值，变化量上限型取封顶值。
+     只填未手改过的空项（tgEdit 标记手改/清空，同前悬 syncOptTgt 规则），不覆盖用户值。 */
+  function rdFillTgDefaults(cur) {
+    ensureExtra();
+    if (!S.opt.tg || typeof S.opt.tg !== 'object') S.opt.tg = {};
+    S.opt.tgEdit = S.opt.tgEdit || {}; S.opt.tgDef = S.opt.tgDef || {};
+    var eq = { gain: 3, camRoll: 3, rc: 2, mr: 4 };
+    var cap = { camP2P: 2.0, toeSpan: 0.2, castP2P: 0.2, kpiP2P: 2.0, mrSpan: 0.2, toeRoll: 0.2, rcRoll: 2 };
+    var changed = false;
+    Object.keys(eq).forEach(function (k) {
+      var oldDefault = (k === 'camRoll' && +S.opt.tg[k] === 0.72);   // 旧默认值跟随当前值
+      /* 未手改且仍等于上次自动填入值 → 继续跟随当前值（同前悬 syncOptTgt）；
+         导入/手改的显式值与 tgDef 不同，不覆盖。 */
+      var auto = S.opt.tg[k] == null || !isFinite(S.opt.tg[k]) || oldDefault ||
+        (S.opt.tgDef[k] != null && Math.abs(+S.opt.tg[k] - S.opt.tgDef[k]) < 1e-9);
+      if (auto && !S.opt.tgEdit[k] && cur && isFinite(cur[k])) {
+        var nv = +cur[k].toFixed(eq[k]);
+        if (S.opt.tg[k] !== nv || S.opt.tgDef[k] !== nv) changed = true;
+        S.opt.tg[k] = nv; S.opt.tgDef[k] = nv;
+      }
+    });
+    Object.keys(cap).forEach(function (k) {
+      if ((S.opt.tg[k] == null || !isFinite(S.opt.tg[k])) && !S.opt.tgEdit[k]) {
+        S.opt.tg[k] = cap[k]; changed = true; }
+    });
+    [['wT', 17], ['wS', 50], ['wF', 33], ['wR', 0], ['iters', 30], ['box', 35], ['tilt', 6]]
+      .forEach(function (q) { if (!isFinite(+S.opt[q[0]])) { S.opt[q[0]] = q[1]; changed = true; } });
+    if (changed) save();
+    return S.opt.tg;
+  }
+  /* 权重百分比（合计恒 100%，同前悬 wSet/wRebalance） */
+  var RD_WKEYS = ['wT', 'wS', 'wF', 'wR'];
+  var RD_WIDS = { wT: 'rdOptWT', wS: 'rdOptWS', wF: 'rdOptWF', wR: 'rdOptWR' };
+  function rdWShow() {
+    var el = $('rdOptWSum'); if (!el) return;
+    var sum = RD_WKEYS.reduce(function (a, k) { return a + (+S.opt[k] || 0); }, 0);
+    el.textContent = Math.round(sum) + '%';
+    el.style.color = Math.round(sum) === 100 ? '' : '#b91c1c';
+  }
+  function rdWApplyInputs() {
+    RD_WKEYS.forEach(function (k) { var el = $(RD_WIDS[k]); if (el) el.value = S.opt[k]; });
+    rdWShow();
+  }
+  function rdWSet(t, s2, f2, r) {
+    ensureExtra();
+    var v = [t, s2, f2, r].map(function (x) { var n = +x;
+      return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; });
+    var sum = v.reduce(function (a, b) { return a + b; }, 0);
+    if (sum <= 0) v = [17, 50, 33, 0];
+    else if (!(sum === 100 && v.every(function (x) { return x === Math.round(x); })))
+      v = v.map(function (x) { return Math.round(x / sum * 100 / 5) * 5; });
+    var d = 100 - v.reduce(function (a, b) { return a + b; }, 0);
+    if (d !== 0) { var i = 0; for (var j = 1; j < v.length; j++) if (v[j] > v[i]) i = j; v[i] += d; }
+    RD_WKEYS.forEach(function (k, i2) { S.opt[k] = Math.max(0, Math.round(v[i2])); });
+    save(); rdWApplyInputs();
+  }
+  function rdWRebalance(which) {
+    ensureExtra();
+    var i = RD_WKEYS.indexOf(which); if (i < 0) return;
+    var v = RD_WKEYS.map(function (k) { return Math.max(0, Math.min(100, +S.opt[k] || 0)); });
+    var rest = Math.max(0, 100 - v[i]);
+    var others = RD_WKEYS.map(function (k, j) { return j; }).filter(function (j) { return j !== i; });
+    var other = others.reduce(function (a, j) { return a + v[j]; }, 0);
+    var left = rest;
+    others.forEach(function (j, n) {
+      var x;
+      if (n === others.length - 1) x = left;
+      else { x = other > 0 ? Math.round(rest * v[j] / other / 5) * 5
+                           : Math.round(rest / others.length / 5) * 5; left -= x; }
+      v[j] = Math.max(0, Math.min(100, x));
+    });
+    RD_WKEYS.forEach(function (k, i2) { S.opt[k] = v[i2]; });
+    save(); rdWApplyInputs();
+  }
+  /* 拉杆 tr_i→tr_o / 推杆 prod_outer→damper_upper 相对优化前的附加倾角（°） */
+  function rdRodAngles(oldHP, newHP) {
+    var ang = function (a0, b0, a1, b1) {
+      var u = unit(sub(b0, a0)), w = unit(sub(b1, a1));
+      return Math.acos(Math.max(-1, Math.min(1, dot(u, w)))) * 180 / Math.PI;
+    };
+    return { tr: ang(oldHP.tr_i, oldHP.tr_o, newHP.tr_i, newHP.tr_o),
+             push: ang(oldHP.prod_outer, oldHP.damper_upper, newHP.prod_outer, newHP.damper_upper) };
+  }
+  /* 结果表（⑩ 与 ⑪ 共用）：超上限/未达标标红；外层横滚，窄窗不截断优化后列 */
+  function rdOptTable(oldM, newM, tg) {
+    var rows = OPT_TG.map(function (q) {
+      var k = q[0], pass = rdTgPass(k, newM[k], tg ? tg[k] : null);
+      var counted = tg && tg[k] != null && isFinite(tg[k]) && S.opt.wT > 0;
+      var cls = !counted ? 'dim' : pass ? 'ok' : 'bad';
+      var verdict = !counted ? '不参与' : pass ? '达标' : '未达标';
+      return '<tr><td>' + q[1] + '</td><td>' + f(oldM[k], 4) + '</td>' +
+        '<td class="' + cls + '"><b>' + f(newM[k], 4) + '</b></td>' +
+        '<td class="dim">' + (tg && tg[k] != null ? tg[k] : '—') + '</td>' +
+        '<td class="' + cls + '">' + verdict + '</td></tr>';
+    }).join('');
+    if (oldM.tireClear && newM.tireClear) {
+      var tc = newM.tireClear.min, tcCls = tc >= 19 ? 'ok' : 'bad';
+      rows += '<tr><td>轮胎间隙 mm</td><td>' + f(oldM.tireClear.min, 1) + '</td>' +
+        '<td class="' + tcCls + '"><b>' + f(tc, 1) + '</b></td><td class="dim">≥ 19</td>' +
+        '<td class="' + tcCls + '">' + (tc < 0 ? '干涉' : tc >= 19 ? '达标' : '未达标') + '</td></tr>';
+    }
+    if (OPTD && OPTD.rodAng) {
+      [['拉杆附加倾角 °', OPTD.rodAng.tr], ['推杆附加倾角 °', OPTD.rodAng.push]].forEach(function (q) {
+        var lim = OPTD.tilt, cls = !(lim > 0) ? 'dim' : q[1] <= lim ? 'ok' : 'bad';
+        rows += '<tr><td>' + q[0] + '</td><td>0.00</td><td class="' + cls + '"><b>' + f(q[1], 2) +
+          '</b></td><td class="dim">' + (lim > 0 ? '≤ ' + lim : '不约束') + '</td>' +
+          '<td class="' + cls + '">' + (!(lim > 0) ? '—' : q[1] <= lim ? '达标' : '未达标') + '</td></tr>';
+      });
+    }
+    if (oldM.svic && newM.svic) {
+      var svCls = newM.svic.ok ? 'ok' : 'bad';
+      rows += '<tr><td>SVIC 位置</td><td>' + window.SVICConstraint.fmt(oldM.svic) + '</td>' +
+        '<td class="' + svCls + '"><b>' + window.SVICConstraint.fmt(newM.svic) + '</b></td>' +
+        '<td class="dim">轮心前上方</td><td class="' + svCls + '">' +
+        (newM.svic.ok ? '达标' : '未达标') + '</td></tr>';
+    }
+    if (oldM.fvsa && newM.fvsa) rows += '<tr><td>FVSA</td><td>' +
+      window.FVSAConstraint.fmt(oldM.fvsa) + '</td><td><b>' + window.FVSAConstraint.fmt(newM.fvsa) +
+      '</b></td><td class="dim">参考</td><td class="dim">—</td></tr>';
+    var att = rdAttain(newM, tg);
+    var sum = att.n === 0 ? '<div class="note" style="margin-top:6px">无计入达标的目标（目标已清空/目标权重为 0）。</div>'
+      : att.bad.length ? '<div class="note" style="margin-top:6px;color:#b91c1c">目标达成 ' + att.ok + '/' +
+          att.n + ' · 未达标：<b>' + att.bad.join('、') + '</b></div>'
+      : '<div class="note" style="margin-top:6px;color:#15803d">目标达成 ' + att.ok + '/' + att.n + ' · 全部达标。</div>';
+    return '<div class="tblwrap"><table class="tbl" style="font-size:11px"><thead><tr><th>量</th><th>优化前</th>' +
+      '<th>优化后</th><th>目标</th><th>达标</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + sum;
+  }
   function buildOpt() {
     var box = $('rdOptBox'); if (!box) return;
+    ensureExtra();
     var cur = metricsSummary(S.hp, S.par);
-    if (!S.opt.tg) S.opt.tg = { gain: +cur.gain.toFixed(3), camP2P: 2.0, toeSpan: 0.2, castP2P: 0.2, kpiP2P: 2.0, mrSpan: 0.2, camRoll: +cur.camRoll.toFixed(3), toeRoll: 0.2, rcRoll: 2,
-                                 rc: +cur.rc.toFixed(2), mr: +cur.mr.toFixed(4) };
-    if (S.opt.tg.camRoll === undefined || S.opt.tg.camRoll === null || +S.opt.tg.camRoll === 0.72) S.opt.tg.camRoll = +cur.camRoll.toFixed(3);   // 默认/旧默认值跟随当前值
-    if (S.opt.tg.castP2P === undefined) S.opt.tg.castP2P = 0.2;   // 旧存档补变化量上限
-    [['camP2P', 2.0], ['kpiP2P', 2.0], ['mrSpan', 0.2], ['toeRoll', 0.2], ['rcRoll', 2]].forEach(function (q) {
-      if (S.opt.tg[q[0]] === undefined) S.opt.tg[q[0]] = q[1]; });
+    rdFillTgDefaults(cur);   // 等式目标默认跟随当前值（增益/RC/MR 不再空框漂移）
+    var running = !!RD_OPT_RUN;
     box.innerHTML = '<div class="grid2w"><div class="card"><h2>设计变量（可移动的内点，x/y/z）</h2>' +
       '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:12px">' +
       OPT_VARS.map(function (k) {
@@ -12552,19 +12834,33 @@ window.GL3D = (function () {
           '<input type="number" step="0.01" data-rdtg="' + q[0] + '" value="' +
           (S.opt.tg[q[0]] == null ? '' : S.opt.tg[q[0]]) + '" style="width:90px">' +
           '<span class="dim">当前 ' + f(cur[q[0]], 4) + '</span></div>';
-      }).join('') + '<div class="row"><button id="rdOptTgNow">目标 = 当前值</button></div></div>' +
+      }).join('') +
+      '<div class="note" style="margin-top:6px">等式目标默认 = 当前值；变化量为上限（≤），超限标红。清空 = 不参与（手改后不再自动跟随）。</div>' +
+      '<div class="row"><button id="rdOptTgNow">目标 = 当前值</button></div></div>' +
       '<div class="card"><h2>权重与策略</h2>' +
       [['rdOptWT', '目标权重', S.opt.wT], ['rdOptWS', '保形权重', S.opt.wS], ['rdOptWF', '车架权重', S.opt.wF], ['rdOptWR', '侧倾权重', S.opt.wR || 0]]
         .map(function (q) {
           return '<div class="row"><label>' + q[1] + '</label><input type="number" id="' + q[0] +
-            '" value="' + q[2] + '" style="width:80px"><span class="dim">%</span></div>';
+            '" min="0" max="100" step="5" value="' + q[2] + '" style="width:80px"><span class="dim">%</span></div>';
         }).join('') +
+      '<div class="row"><label>合计</label><b id="rdOptWSum" class="wnum">' +
+        Math.round((+S.opt.wT || 0) + (+S.opt.wS || 0) + (+S.opt.wF || 0) + (+S.opt.wR || 0)) + '%</b></div>' +
+      '<div class="row"><label></label><button id="rdOptWDef" style="padding:3px 10px;font-size:12px">恢复默认权重</button></div>' +
       '<div class="row"><label>迭代步数</label><input type="number" id="rdOptIter" value="' + S.opt.iters + '" style="width:80px"></div>' +
       '<div class="row"><label>单点最大位移</label><input type="number" id="rdOptCap" value="' + S.opt.box + '" style="width:80px"><span class="dim">mm（盒限）</span></div>' +
-      '<div class="row" style="margin-top:8px"><button class="primary" id="rdOptRun">运行反向优化</button>' +
-      '<button id="rdOptApply"' + (OPTD ? '' : ' disabled') + '>应用优化解</button></div>' +
-      '<div class="note" id="rdOptMsg" style="margin-top:8px">' + (OPTD ? '已运行，结果见 ⑪。' : '尚未运行。') + '</div>' +
+      '<div class="row"><label>杆件附加倾角</label><input type="number" id="rdOptTilt" value="' + S.opt.tilt + '" step="1" style="width:80px"><span class="dim">°（拉杆/推杆，0 = 不约束）</span></div>' +
+      '<div class="optbtns"><button class="primary" id="rdOptRun">' + (running ? '优化中…' : '运行反向优化') + '</button>' +
+      '<button id="rdOptCancel"' + (running ? '' : ' disabled') + ' title="取消优化（不应用结果）">取消优化</button>' +
+      '<button id="rdOptPri" title="目标 83% / 保形 0% / 车架 17%，重新运行">目标优先</button>' +
+      '<button id="rdOptUndo" title="撤销到优化前">撤销到优化前</button>' +
+      '<button id="rdOptApply"' + (OPTD && !running ? '' : ' disabled') + '>应用优化解</button></div>' +
+      '<div class="note" style="margin-top:6px">运行期间输入锁定，可取消。结果见下表与 ⑪。</div>' +
+      '<div class="note" id="rdOptMsg" style="margin-top:6px">' +
+        (running ? '优化中… ' + RD_OPT_RUN.done + '/' + RD_OPT_RUN.total + '（输入已锁定，可取消）'
+                 : OPTD ? '已运行，结果见 ⑪。' : '尚未运行。') + '</div>' +
       '<div id="rdOptJudge" style="margin-top:8px"></div></div></div>';
+    rdWShow();
+    if (running) rdOptLock(true);
     if (OPTD) renderOptJudge();
   }
   function optEval(hpSrc) {
@@ -12574,13 +12870,14 @@ window.GL3D = (function () {
       _toeRoll = Math.abs(_rcA.bump.m.toe - r0.toe); _rcRoll = Math.abs(_rcA.rcZ - _rc0.rcZ);
       _camRoll = Math.abs((_rcA.bump.m.camber + 1.5) - r0.camber) / 1.5; } catch (e) {}
     var trU = unit(sub(hpSrc.tr_i, hpSrc.tr_o));
+    var pushU = unit(sub(hpSrc.damper_upper, hpSrc.prod_outer));
     return { gain: d.gain, camRoll: _camRoll, toeSpan: d.toeSpan,
              castP2P: d.castSpan, camP2P: d.camSpan, kpiP2P: d.kpiSpan,
              mrSpan: d.mrSpan, toeRoll: _toeRoll, rcRoll: _rcRoll,
              toeDev: [-25, -12, 12, 25].map(function (t) { return R.at(t).toe - r0.toe; }),
              curve: [-25, 0, 25].map(function (t) { var r = R.at(t);
                return [r.camber, r.toe, r.rc]; }),
-             trU: trU,
+             trU: trU, pushU: pushU,
              rc: r0.rc, mr: r0.mr, tireClear: directTireClear(hpSrc, S.par),
              svic: window.SVICConstraint.compute(hpSrc, 'rear'),
              armLen: window.ArmLenConstraint.compute(hpSrc.uca_o,hpSrc.uca_f,hpSrc.uca_r,hpSrc.lca_o,hpSrc.lca_f,hpSrc.lca_r),
@@ -12602,11 +12899,37 @@ window.GL3D = (function () {
     }
     return M.map(function (r, i) { return r[n] / r[i]; });
   }
+  function rdOptLock(on) {
+    var box = $('rdOptBox'); if (!box) return;
+    box.querySelectorAll('input,button').forEach(function (el) {
+      if (el.id === 'rdOptCancel') { el.disabled = !on; return; }
+      if (on) { if (!('rdLock' in el.dataset)) el.dataset.rdLock = el.disabled ? '1' : '';
+                el.disabled = true; }
+      else if ('rdLock' in el.dataset) { el.disabled = el.dataset.rdLock === '1';
+                delete el.dataset.rdLock; }
+    });
+    var run = $('rdOptRun'); if (run) run.textContent = on ? '优化中…' : '运行反向优化';
+  }
+  function rdOptCancelRun() {
+    var R = RD_OPT_RUN; if (!R) return;
+    R.cancelled = true;
+    if (R.timer) { clearTimeout(R.timer); R.timer = null; }
+    RD_OPT_RUN = null;   // 已排队的分片见 RD_OPT_RUN 为空/已取消直接返回
+    rdOptLock(false);
+    var msg = $('rdOptMsg');
+    if (msg) msg.textContent = '已取消优化：迭代 ' + R.done + '/' + R.total +
+      ' 处停止；结果未保存、未应用，硬点未改。' + (OPTD ? '「应用优化解」仍对应上一次完成的结果。' : '');
+  }
   function runOpt() {
     var msg = $('rdOptMsg');
+    if (RD_OPT_RUN) { if (msg) msg.textContent = '优化正在运行：等它结束或先取消。'; return; }
+    ensureExtra();
     var vars = S.opt.vars.filter(function (k) { return OPT_VARS.indexOf(k) >= 0; });
     if (!vars.length) { if (msg) msg.textContent = '未勾选设计变量：至少勾选一个点。'; return; }
-    var oldHP = clone(S.hp), tg = S.opt.tg || {};
+    var oldHP = clone(S.hp);
+    rdFillTgDefaults(metricsSummary(oldHP, S.par));   // 空等式目标先跟随当前值，防 MR 等漂移
+    var tg = S.opt.tg || {};
+    var tiltDeg = Math.max(0, Math.min(45, isFinite(+S.opt.tilt) ? +S.opt.tilt : 6));
     var _wSum = Math.max(1e-9, (+S.opt.wT || 0) + (+S.opt.wS || 0) + (+S.opt.wF || 0) + (+S.opt.wR || 0));
     var wT = Math.sqrt(Math.max(S.opt.wT, 0) / _wSum), wS = Math.sqrt(Math.max(S.opt.wS, 0) / _wSum),
         wF = Math.sqrt(Math.max(S.opt.wF, 0) / _wSum), wR = Math.sqrt(Math.max(S.opt.wR || 0, 0) / _wSum);
@@ -12641,10 +12964,10 @@ window.GL3D = (function () {
         out.push((m.curve[ci][1] - baseM.curve[ci][1]) / 0.05 * wS);
         out.push((m.curve[ci][2] - baseM.curve[ci][2]) / 5 * wS);
       }
-      /* 束角拉杆附加倾角 ≤6°：方向与优化前夹角超限罚 */
-      var _cos = Math.max(-1, Math.min(1, dot(m.trU, baseM.trU)));
-      var _ang = Math.acos(_cos) * 180 / Math.PI;
-      out.push(Math.max(0, _ang - 6) / 1 * wT);
+      /* 拉杆/推杆附加倾角护栏（同前悬/解耦：固定系数 0.45，限 S.opt.tilt，0 = 不约束；固定两槽） */
+      var angOf = function (u, w) { return Math.acos(Math.max(-1, Math.min(1, dot(u, w)))) * 180 / Math.PI; };
+      out.push(tiltDeg > 0 ? 0.45 * Math.max(0, angOf(m.trU, baseM.trU) - tiltDeg) / 3 : 0);
+      out.push(tiltDeg > 0 ? 0.45 * Math.max(0, angOf(m.pushU, baseM.pushU) - tiltDeg) / 3 : 0);
       if (frameReady && wF > 0) {
         ['lca_f', 'lca_r', 'uca_f', 'uca_r', 'tr_i', 'damper_upper'].forEach(function (k) {
           var dd = NaN;
@@ -12672,84 +12995,110 @@ window.GL3D = (function () {
     var v = getV(hpCur), r0 = resid(hpCur);
     var cost = function (r) { return r.reduce(function (s, x) { return s + x * x; }, 0); };
     var c0 = cost(r0), lam = 1e-3, iters = Math.max(5, Math.min(60, S.opt.iters || 26));
-    for (var it = 0; it < iters; it++) {
-      var J = [], hStep = 0.05;
-      for (var j = 0; j < v.length; j++) {
-        var vp = v.slice(); vp[j] += hStep;
-        var rp = resid(setV(vp));
-        J.push(rp.map(function (x, i) { return (x - r0[i]) / hStep; }));
+    var R = { cancelled: false, done: 0, total: iters, timer: null, t0: Date.now() };
+    RD_OPT_RUN = R;
+    rdOptLock(true);
+    var setMsg = function (t) { var m2 = $('rdOptMsg'); if (m2) m2.textContent = t; };
+    setMsg('优化中… 0/' + iters + '（输入已锁定，可取消）');
+    var finish = function () {
+      var newHP = setV(v);
+      /* 车架吸附收尾：只动勾选点、带外拉回带边、移动≤6mm、不超盒限、防跳管（同前悬守卫） */
+      if (frameReady && wF > 0 && window.FR && window.FR.ready) {
+        vars.forEach(function (k) {
+          if (['lca_f','lca_r','uca_f','uca_r','tr_i','damper_upper'].indexOf(k) < 0) return;
+          var q = window.FR.dist(newHP[k]);
+          if (!q || !(q.d < 900) || q.d > 30 || (q.d >= 19 && q.d <= 25)) return;
+          var aim = q.d < 19 ? 19 : 25;
+          var p2 = window.FR.snap(newHP[k], aim);
+          if (!p2 || !p2.every(isFinite)) return;
+          if (len(sub(p2, newHP[k])) > 6) return;
+          if (len(sub(p2, oldHP[k])) > Math.min(Math.max(S.opt.box || 35, 1), OPT_CAP[k] || 1e9)) return;
+          var q2 = window.FR.dist(p2);
+          if (!q2 || q2.d < 18.5 || q2.d > 25.5) return;
+          newHP[k] = p2;
+        });
+        var _st = { hp: newHP, par: clone(S.par) }; syncLower(_st); newHP = _st.hp;
       }
-      var n = v.length, A = [], gv = [];
-      for (var a = 0; a < n; a++) {
-        A.push([]); gv.push(0);
-        for (var b = 0; b < n; b++) {
-          var s = 0;
-          for (var i2 = 0; i2 < r0.length; i2++) s += J[a][i2] * J[b][i2];
-          A[a].push(s + (a === b ? lam * (s + 1) : 0));
+      OPTD = { oldHP: oldHP, newHP: newHP,
+               oldM: metricsSummary(oldHP, S.par), newM: metricsSummary(newHP, S.par),
+               rodAng: rdRodAngles(oldHP, newHP), tilt: tiltDeg, tg: clone(tg) };
+      RD_OPT_RUN = null;
+      buildOpt();
+      var att = rdAttain(OPTD.newM, tg);
+      setMsg('完成：迭代 ' + R.done + '/' + iters + ' · 目标达成 ' + att.ok + '/' + att.n +
+        (att.bad.length ? ' · 未达标：' + att.bad.join('、') : att.n ? ' · 全部达标' : '') +
+        ' · 拉杆附加倾角 ' + OPTD.rodAng.tr.toFixed(2) + '° · 推杆 ' + OPTD.rodAng.push.toFixed(2) +
+        '°（限 ' + tiltDeg + '°）· 结果见下表与 ⑪。');
+    };
+    var step = function () {
+      if (R.cancelled || RD_OPT_RUN !== R) return;
+      R.timer = null;
+      var converged = false;
+      try {
+        var J = [], hStep = 0.05;
+        for (var j = 0; j < v.length; j++) {
+          var vp = v.slice(); vp[j] += hStep;
+          var rp = resid(setV(vp));
+          J.push(rp.map(function (x, i) { return (x - r0[i]) / hStep; }));
         }
-        for (var i3 = 0; i3 < r0.length; i3++) gv[a] += J[a][i3] * r0[i3];
+        var n = v.length, A = [], gv = [];
+        for (var a = 0; a < n; a++) {
+          A.push([]); gv.push(0);
+          for (var b = 0; b < n; b++) {
+            var s2 = 0;
+            for (var i2 = 0; i2 < r0.length; i2++) s2 += J[a][i2] * J[b][i2];
+            A[a].push(s2 + (a === b ? lam * (s2 + 1) : 0));
+          }
+          for (var i3 = 0; i3 < r0.length; i3++) gv[a] += J[a][i3] * r0[i3];
+        }
+        var dv = solveLin(A, gv.map(function (x) { return -x; }));
+        if (!dv) converged = true;
+        else {
+          var vn = v.map(function (x, i) { return x + dv[i]; });
+          var rn = resid(setV(vn)), cn = cost(rn);
+          if (cn < c0) { v = vn; r0 = rn; if (c0 - cn < 1e-9) converged = true; c0 = cn; lam = Math.max(lam / 3, 1e-12); }
+          else { lam *= 10; if (lam > 1e9) converged = true; }
+        }
+      } catch (e) {
+        RD_OPT_RUN = null; rdOptLock(false);
+        setMsg('优化失败：' + e.message + '（硬点未改，上一次结果保留）');
+        return;
       }
-      var dv = solveLin(A, gv.map(function (x) { return -x; }));
-      if (!dv) break;
-      var vn = v.map(function (x, i) { return x + dv[i]; });
-      var rn = resid(setV(vn)), cn = cost(rn);
-      if (cn < c0) { v = vn; r0 = rn; if (c0 - cn < 1e-9) { c0 = cn; break; } c0 = cn; lam = Math.max(lam / 3, 1e-12); }
-      else { lam *= 10; if (lam > 1e9) break; }
-    }
-    var newHP = setV(v);
-    /* 车架吸附收尾：只动勾选点、带外拉回带边、移动≤6mm、不超盒限、防跳管（同前悬守卫） */
-    if (frameReady && wF > 0 && window.FR && window.FR.ready) {
-      vars.forEach(function (k) {
-        if (['lca_f','lca_r','uca_f','uca_r','tr_i','damper_upper'].indexOf(k) < 0) return;
-        var q = window.FR.dist(newHP[k]);
-        if (!q || !(q.d < 900) || q.d > 30 || (q.d >= 19 && q.d <= 25)) return;
-        var aim = q.d < 19 ? 19 : 25;
-        var p2 = window.FR.snap(newHP[k], aim);
-        if (!p2 || !p2.every(isFinite)) return;
-        if (len(sub(p2, newHP[k])) > 6) return;
-        if (len(sub(p2, oldHP[k])) > Math.min(Math.max(S.opt.box || 35, 1), OPT_CAP[k] || 1e9)) return;
-        var q2 = window.FR.dist(p2);
-        if (!q2 || q2.d < 18.5 || q2.d > 25.5) return;
-        newHP[k] = p2;
-      });
-      var _st = { hp: newHP, par: clone(S.par) }; syncLower(_st); newHP = _st.hp;
-    }
-    OPTD = { oldHP: oldHP, newHP: newHP,
-             oldM: metricsSummary(oldHP, S.par), newM: metricsSummary(newHP, S.par) };
-    buildOpt();
-    var m2 = $('rdOptMsg');
-    if (m2) m2.textContent = '完成：结果见下表与 ⑪。';
+      if (R.cancelled || RD_OPT_RUN !== R) return;
+      R.done++;
+      if (R.done < iters && !converged) {
+        setMsg('优化中… ' + R.done + '/' + iters + '（输入已锁定，可取消）');
+        R.timer = setTimeout(step, 0);   // 每片 1 次 LM 迭代，取消及时生效（同前悬）
+      } else {
+        try { finish(); }
+        catch (e) { RD_OPT_RUN = null; rdOptLock(false);
+          setMsg('优化失败：' + e.message + '（硬点未改）'); }
+      }
+    };
+    R.timer = setTimeout(step, 30);
   }
   function renderOptJudge() {
     var el = $('rdOptJudge'); if (!el || !OPTD) return;
-    var tg = S.opt.tg || {};
-    var rows = OPT_TG.map(function (q) {
-      return '<tr><td>' + q[1] + '</td><td>' + f(OPTD.oldM[q[0]], 4) + '</td><td><b>' +
-        f(OPTD.newM[q[0]], 4) + '</b></td><td class="dim">' + (tg[q[0]] == null ? '—' : tg[q[0]]) + '</td></tr>';
-    }).join('');
-    if (OPTD.oldM.tireClear && OPTD.newM.tireClear) rows += '<tr><td>轮胎间隙 mm</td><td>' +
-      f(OPTD.oldM.tireClear.min, 1) + '</td><td><b>' + f(OPTD.newM.tireClear.min, 1) +
-      '</b></td><td class="dim">≥ 5' + (OPTD.newM.tireClear.min < 0 ? '（干涉）' : '') + '</td></tr>';
-    if (OPTD.oldM.svic && OPTD.newM.svic) rows += '<tr><td>SVIC 位置</td><td>' +
-      window.SVICConstraint.fmt(OPTD.oldM.svic) + '</td><td><b>' + window.SVICConstraint.fmt(OPTD.newM.svic) +
-      '</b></td><td class="dim">轮心前上方</td></tr>';
-    if (OPTD.oldM.fvsa && OPTD.newM.fvsa) rows += '<tr><td>FVSA</td><td>' +
-      window.FVSAConstraint.fmt(OPTD.oldM.fvsa) + '</td><td><b>' + window.FVSAConstraint.fmt(OPTD.newM.fvsa) +
-      '</b></td><td class="dim">参考</td></tr>';
-    el.innerHTML = '<table class="tbl" style="font-size:11px"><thead><tr><th>量</th><th>优化前</th><th>优化后</th><th>目标</th></tr></thead><tbody>' +
-      rows + '</tbody></table>';
+    el.innerHTML = rdOptTable(OPTD.oldM, OPTD.newM, OPTD.tg || S.opt.tg || {});
   }
   function applyOpt() {
-    if (!OPTD) return;
+    var msg = $('rdOptMsg');
+    if (RD_OPT_RUN) { if (msg) msg.textContent = '优化正在运行：结束或取消后才能应用优化解。'; return; }
+    if (!OPTD) { if (msg) msg.textContent = '尚未运行优化：先运行反向优化。'; return; }
     pushUndo('应用优化解'); lastUndoKey = ''; lastUndoAt = 0;
     S.hp = clone(OPTD.newHP); syncLower(S); dirty = true; save();
     buildHp(); buildOpt(); renderCmp();
+    var m2 = $('rdOptMsg'); if (m2) m2.textContent = '已应用优化解（可撤销到优化前）。';
   }
   function restoreOpt() {
-    if (!OPTD) return;
+    var msg = $('rdOptMsg');
+    if (RD_OPT_RUN) { if (msg) msg.textContent = '优化正在运行：结束或取消后才能撤销。'; return; }
+    if (!OPTD) { if (msg) msg.textContent = '尚未运行优化，无可撤销。'; return; }
     pushUndo('撤销到优化前'); lastUndoKey = ''; lastUndoAt = 0;
     S.hp = clone(OPTD.oldHP); syncLower(S); dirty = true; save();
-    buildHp(); renderCmp();
+    buildHp(); buildOpt(); renderCmp();
+    var m2 = $('rdOptMsg');
+    if (m2) m2.textContent = '已撤销到优化前（优化结果保留，可重新应用）。';
   }
   function renderCmp() {
     var box = $('rdCmpBox'); if (!box) return;
@@ -12758,30 +13107,22 @@ window.GL3D = (function () {
       '°</b> · toe <b>' + f(cur.toe) + '°</b> · RC（含轮胎压缩）<b>' + f(cur.rc, 2) + ' mm</b> · MR <b>' + f(cur.mr, 4) +
       '</b> · 外倾增益 <b>' + f(cur.gain) + '°/25mm</b> · toe 摆幅 <b>' + f(cur.toeSpan, 4) + '°</b></div></div>';
     if (!OPTD) { box.innerHTML = head + '<div class="card"><div class="note">尚未运行优化。</div></div>'; return; }
-    var tg = S.opt.tg || {};
     box.innerHTML = head +
       '<div class="card"><div class="cardhead"><h2>最近一次优化 · 摘要</h2><span>' +
       '<button id="rdCmpApply">应用优化解</button> <button id="rdCmpRestore">撤销到优化前</button></span></div>' +
-      '<table class="tbl" style="font-size:11px"><thead><tr><th>量</th><th>优化前</th><th>优化后</th><th>目标</th></tr></thead><tbody>' +
-      OPT_TG.map(function (q) {
-        return '<tr><td>' + q[1] + '</td><td>' + f(OPTD.oldM[q[0]], 4) + '</td><td><b>' + f(OPTD.newM[q[0]], 4) +
-          '</b></td><td class="dim">' + (tg[q[0]] == null ? '—' : tg[q[0]]) + '</td></tr>';
-      }).join('') +
-      (OPTD.oldM.tireClear && OPTD.newM.tireClear ? '<tr><td>轮胎间隙 mm</td><td>' + f(OPTD.oldM.tireClear.min, 1) +
-        '</td><td><b>' + f(OPTD.newM.tireClear.min, 1) + '</b></td><td class="dim">19–25</td></tr>' : '') +
-      '</tbody></table></div>' +
+      rdOptTable(OPTD.oldM, OPTD.newM, OPTD.tg || S.opt.tg || {}) + '</div>' +
       '<div class="card"><h2>优化后几何（实线 = 优化后 · 灰虚线 = 优化前）</h2><div class="grid2w">' +
       '<canvas id="rdCmpF" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>' +
       '<canvas id="rdCmpS" height="620" style="width:100%;height:620px;border:1px solid #e2e8f0;border-radius:6px;background:#fff"></canvas>' +
       '</div></div>' +
-      '<div class="card"><h2>表1 · 硬点新旧对比</h2><table class="tbl" style="font-size:11px"><thead><tr><th>点</th>' +
+      '<div class="card"><h2>表1 · 硬点新旧对比</h2><div class="tblwrap"><table class="tbl" style="font-size:11px"><thead><tr><th>点</th>' +
       '<th>优化前 x / y / z</th><th>优化后 x / y / z</th><th>位移 mm</th></tr></thead><tbody>' +
       KEYS.map(function (k) {
         var a = OPTD.oldHP[k], b = OPTD.newHP[k], dd = len(sub(b, a));
         var fmt = function (p) { return p.map(function (x) { return f(x, 1); }).join(', '); };
         return '<tr><td class="mono">' + LNAME[k] + '</td><td class="mono">' + fmt(a) + '</td><td class="mono">' +
           fmt(b) + '</td><td class="' + (dd > 0.5 ? 'warn' : 'dim') + '">' + f(dd, 2) + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') + '</tbody></table></div></div>';
     // 几何图用当前 S 临时切换绘制（优化后实线 + 优化前虚线），画完恢复
     var keep = S.hp;
     try {
@@ -12979,10 +13320,7 @@ window.GL3D = (function () {
     else if (el.id === 'rdBaseClr') { S.baseline = null; save(); renderCur(); }
     else if (el.id === 'rdFrPush') pushToD();
     else if (el.id === 'rdSweep3d') sweepClearance();
-    else if (el.id === 'rdOptCancel') { if (RD_OPT_RUN) RD_OPT_RUN.cancelled = true; }
-    else if (el.id === 'rdOptPri') { S.opt.wT = 83; S.opt.wS = 0; S.opt.wF = 17; S.opt.wR = 0; save(); buildOpt(); runOpt(); }
-    else if (el.id === 'rdOptWDef') { S.opt.wT = 17; S.opt.wS = 50; S.opt.wF = 33; S.opt.wR = 0; save(); buildOpt(); }
-    else if (el.id === 'rdOptUndo') restoreOpt();
+    /* rdOptCancel/Pri/WDef/Undo 由 bindDom 处理（此处重复会双触发） */
     else if (el.id === 'rdCmpPng') {
       try {
         var a = $('rdCmpF'), b2 = $('rdCmpS');
@@ -13101,6 +13439,7 @@ window.GL3D = (function () {
       metrics: function () { ensureS(); return metricsSummary(S.hp, S.par); },
       exportCfg: exportCfg, importText: importText, undo: undoStep, runOpt: runOpt,
       optEval: optEval, sweepClearance: sweepClearance, vehicleLoads: vehicleLoads,
+      cancelOpt: rdOptCancelRun, buildOpt: buildOpt,
       get undoDepth() { return UNDOD.length; } };
     applyUI();
     if (window.MODE === 'rear' && mode === 'direct') renderDirect(currentKind());
@@ -13126,6 +13465,13 @@ window.GL3D = (function () {
     });
     window.addEventListener('resize', function () {
       if (window.MODE === 'rear' && mode === 'direct') renderDirect(currentKind());
+    });
+    /* 编辑本就即时 save()，关窗再兜底写一次（含当前解耦/直推子模式） */
+    var flushDirect = function () { try { save(); } catch (e) {} };
+    window.addEventListener('pagehide', flushDirect);
+    window.addEventListener('beforeunload', flushDirect);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flushDirect();
     });
   }
   window.addEventListener('vehchange', function () { dirty = true;
@@ -13214,7 +13560,7 @@ window.GL3D = (function () {
         return 'acar standard_interface Hardpoint Hardpoint=' + sub + '.' + r[0] +
                ' location=' + fmt(r[1]) + ',' + fmt(r[2]) + ',' + fmt(r[3]);
       })).join('\r\n') + '\r\n';
-    var name = 'Adams硬点_' + meta.file + '_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
+    var name = 'Adams_hardpoints_' + meta.file + '_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) +
                '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.cmd';
     return { name: name, cmdName: name, cmd: cmd, subsystem: sub, rows: rs, mode: mode };
   }
@@ -13377,30 +13723,77 @@ window.GL3D = (function () {
     el.textContent = text;
     el.style.color = ok ? '' : '#b91c1c';
   }
+  /* Electron 不支持 window.prompt：页内输入对话框（前缀输入 + 两段式校验 + 确认/取消） */
+  var dlgState = null;
+  function normSub(sub) {
+    sub = String(sub == null ? '' : sub).trim();
+    if (sub && sub.charAt(0) !== '.') sub = '.' + sub;
+    return sub;
+  }
+  function validSub(sub) { return /^\.[^.\s]+\.[^.\s]+$/.test(normSub(sub)); }
+  function closeDlg(result) {
+    if (!dlgState) return;
+    var st = dlgState; dlgState = null;
+    document.removeEventListener('keydown', st.onKey, true);
+    if (st.mask.parentNode) st.mask.parentNode.removeChild(st.mask);
+    if (st.prevFocus && st.prevFocus.focus) { try { st.prevFocus.focus(); } catch (e) {} }
+    if (st.cb) st.cb(result);
+  }
+  function askSubsystem(mode, def, cb) {
+    if (dlgState) closeDlg(null);
+    var mask = document.createElement('div');
+    mask.className = 'dlgmask'; mask.id = 'adamsSubDlg';
+    mask.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="adamsSubTitle">' +
+      '<h3 id="adamsSubTitle">Adams 子系统前缀（' + META[mode].label + '）</h3>' +
+      '<div class="note">.装配.子系统（硬点表上方 Subsystem 原文，两段式）</div>' +
+      '<div style="margin-top:8px"><input type="text" id="adamsSubInput" spellcheck="false" autocomplete="off" placeholder=".装配.子系统"></div>' +
+      '<div class="dlgerr" id="adamsSubErr"></div>' +
+      '<div class="dlgbtns"><button id="adamsSubCancel">取消</button>' +
+      '<button class="primary" id="adamsSubOk">导出 .cmd</button></div></div>';
+    document.body.appendChild(mask);
+    var input = mask.querySelector('#adamsSubInput');
+    var err = mask.querySelector('#adamsSubErr');
+    input.value = def || '';
+    var confirm = function () {
+      var sub = normSub(input.value);
+      if (!validSub(sub)) {
+        err.textContent = '子系统前缀必须是两段式 .装配.子系统（每段非空、无空格），未导出。';
+        input.focus(); input.select();
+        return;
+      }
+      closeDlg(sub);
+    };
+    input.addEventListener('input', function () { if (validSub(input.value)) err.textContent = ''; });
+    mask.querySelector('#adamsSubOk').addEventListener('click', confirm);
+    mask.querySelector('#adamsSubCancel').addEventListener('click', function () { closeDlg(null); });
+    mask.addEventListener('mousedown', function (e) { if (e.target === mask) closeDlg(null); });
+    var onKey = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeDlg(null); }
+      else if (e.key === 'Enter') { e.preventDefault(); confirm(); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    dlgState = { mask: mask, cb: cb, onKey: onKey, prevFocus: document.activeElement };
+    input.focus(); input.select();
+  }
   function download(mode) {
     var def = (window.ADAMS_HP_SUBSYSTEM && window.ADAMS_HP_SUBSYSTEM[mode]) || META[mode].sub || '';
-    var sub = window.prompt('Adams 子系统前缀（.装配.子系统，硬点表上方 Subsystem 显示）', def);
-    if (sub === null) return null;
-    sub = sub.trim();
-    if (sub && sub.charAt(0) !== '.') sub = '.' + sub;
-    if (!/^\.[^.\s]+\.[^.\s]+$/.test(sub)) {
-      showMsg(mode, '子系统前缀必须是两段式 .装配.子系统（硬点表上方 Subsystem 原文），未导出。', false);
-      return null;
-    }
-    window.ADAMS_HP_SUBSYSTEM = window.ADAMS_HP_SUBSYSTEM || {};
-    window.ADAMS_HP_SUBSYSTEM[mode] = sub;
-    var out;
-    try { out = build(mode); } catch (e) { showMsg(mode, '导出 Adams 硬点失败：' + e.message, false); return null; }
-    window.ADAMS_HP_LAST_EXPORT = out;
-    try {
-      var blob = new Blob([out.cmd], { type: 'text/plain;charset=utf-8' });
-      var url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = out.cmdName;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
-    } catch (e) { showMsg(mode, '导出 Adams 硬点失败：' + e.message, false); return null; }
-    showMsg(mode, '已下载 ' + out.cmdName + '（' + out.rows.length + ' 个硬点）。Adams 里按 F2，Read Command File 选 .cmd 执行。子系统前缀 ' + out.subsystem, true);
-    return out.name;
+    askSubsystem(mode, def, function (sub) {
+      if (sub === null) return;   // 取消：不导出、不改已记前缀
+      window.ADAMS_HP_SUBSYSTEM = window.ADAMS_HP_SUBSYSTEM || {};
+      window.ADAMS_HP_SUBSYSTEM[mode] = sub;
+      var out;
+      try { out = build(mode); } catch (e) { showMsg(mode, '导出 Adams 硬点失败：' + e.message, false); return; }
+      window.ADAMS_HP_LAST_EXPORT = out;
+      try {
+        var blob = new Blob([out.cmd], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = out.cmdName;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+      } catch (e) { showMsg(mode, '导出 Adams 硬点失败：' + e.message, false); return; }
+      showMsg(mode, '已下载 ' + out.cmdName + '（' + out.rows.length + ' 个硬点）。Adams 里按 F2，Read Command File 选 .cmd 执行。子系统前缀 ' + out.subsystem, true);
+    });
+    return null;   // 对话框异步确认后才下载
   }
   function bind() {
     [['btnAdamsHpExp', 'front'], ['rBtnAdamsHpExp', 'rear']].forEach(function (pr) {
@@ -13420,7 +13813,8 @@ window.GL3D = (function () {
       });
     }
   }
-  window.ADAMS_HP_EXPORT = { build: build, download: download, rows: rows };
+  window.ADAMS_HP_EXPORT = { build: build, download: download, rows: rows,
+    askSubsystem: askSubsystem, normSub: normSub, validSub: validSub };
   window.CATIA_HP_EXPORT = { build: buildCatia, download: downloadCatia, rows: rows };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
   else bind();

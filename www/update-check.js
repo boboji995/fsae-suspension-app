@@ -4,7 +4,7 @@
    并打同名标签（如 v1.1.0）发布 Release。 */
 (function () {
   "use strict";
-  var APP_VERSION = "1.2.2";
+  var APP_VERSION = "1.3.0";
   var REPO = "boboji995/fsae-suspension-app";
   if (/[?&]platform=electron\b/.test(location.search)) return;
 
@@ -17,10 +17,13 @@
     return 0;
   }
 
+  var promptedTag = null;
   function showPrompt(rel) {
+    if (promptedTag === rel.tag_name) return; // 周期复查不重复弹窗
     var dismissed = null;
     try { dismissed = localStorage.getItem("fsae-update-dismissed"); } catch (e) {}
     if (dismissed === rel.tag_name) return;
+    promptedTag = rel.tag_name;
 
     var isAndroid = /Android/i.test(navigator.userAgent);
     var url = rel.html_url;
@@ -29,7 +32,10 @@
       if (isAndroid && /\.apk$/i.test(assets[i].name)) { url = assets[i].browser_download_url; break; }
     }
 
+    var old = document.getElementById("fsae-update-bar");
+    if (old) old.remove(); // 复查发现更新的版本时替换旧提示，不叠加
     var bar = document.createElement("div");
+    bar.id = "fsae-update-bar";
     bar.setAttribute("role", "alert");
     bar.style.cssText =
       "position:fixed;right:16px;bottom:16px;z-index:99999;max-width:320px;" +
@@ -60,21 +66,61 @@
     document.body.appendChild(bar);
   }
 
+  // 返回 Promise<boolean>：true=检查成功，false=失败（离线/HTTP 错误/超时），供调度重试。
   function check() {
-    if (!window.fetch) return;
-    fetch("https://api.github.com/repos/" + REPO + "/releases/latest", {
+    if (!window.fetch) return Promise.resolve(false);
+    var opts = {
       headers: { Accept: "application/vnd.github+json" },
-    })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (rel) {
-        if (rel && rel.tag_name && cmpVer(rel.tag_name, APP_VERSION) > 0) showPrompt(rel);
+      cache: "no-store", // 不吃浏览器缓存，避免新 Release 被旧响应挡住
+    };
+    var timer = null;
+    if (window.AbortController) {
+      var ctrl = new AbortController();
+      opts.signal = ctrl.signal;
+      timer = setTimeout(function () { ctrl.abort(); }, 10000);
+    }
+    return fetch("https://api.github.com/repos/" + REPO + "/releases/latest", opts)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
       })
-      .catch(function () { /* 离线或还没有 Release：静默 */ });
+      .then(function (rel) {
+        if (timer) clearTimeout(timer);
+        if (rel && rel.tag_name && cmpVer(rel.tag_name, APP_VERSION) > 0) showPrompt(rel);
+        return true;
+      })
+      .catch(function () { /* 离线或还没有 Release：静默，调度层负责重试 */
+        if (timer) clearTimeout(timer);
+        return false;
+      });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(check, 1500); });
-  } else {
-    setTimeout(check, 1500);
+  // 检查调度（与 electron/main.js 一致）：启动立即查，不人为延迟；
+  // 失败短间隔重试（15s→30s→60s→120s 封顶），成功后每 10 分钟复查。
+  var failStreak = 0;
+  var lastCheckAt = 0;
+  var timer = null;
+  var inFlight = false;
+  function run() {
+    if (inFlight) return;
+    inFlight = true;
+    lastCheckAt = Date.now();
+    check().then(function (ok) {
+      inFlight = false;
+      failStreak = ok ? 0 : failStreak + 1;
+      var delay = ok ? 10 * 60 * 1000
+                     : Math.min(15 * Math.pow(2, failStreak - 1), 120) * 1000;
+      clearTimeout(timer);
+      timer = setTimeout(run, delay);
+    });
   }
+  run(); // 脚本在 </body> 前，document.body 已存在，立即检查不等 DOMContentLoaded
+  // 切回前台且距上次检查超 60s 时补查一次（安卓从后台恢复、网页切回标签页）
+  function recheckIfStale() {
+    if (Date.now() - lastCheckAt > 60 * 1000) { clearTimeout(timer); run(); }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) recheckIfStale();
+  });
+  window.addEventListener("focus", recheckIfStale);
 })();
