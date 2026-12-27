@@ -1,10 +1,54 @@
-const { app, BrowserWindow, dialog, shell, protocol } = require("electron");
+const { app, BrowserWindow, dialog, shell, protocol, ipcMain } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const https = require("https");
 
 /* 产品名改为 FSAE悬架后，userData 仍指向旧目录，保住已存硬点/车架不丢 */
 try { app.setPath("userData", path.join(app.getPath("appData"), "FSAE悬架App")); } catch (e) {}
+
+/* ---- 存档文件（v1.4.0）：localStorage 之外的第二份落盘 ----
+   历史丢失链：旧版 deleteAppDataOnUninstall=true 时自动更新的卸载步会清
+   AppData；productName 改名（FSAE悬架App→FSAE悬架）又换 userData 目录。
+   现在 userData 钉死旧目录 + 存档 JSON 落盘 + 旧目录迁移扫描，三重保险。
+   存档只含硬点/参数/改名/整车参数等小键，车架网格仍在 IndexedDB。 */
+const ARCHIVE_NAME = "fsae-archive-v1.json";
+function archiveCandidates() {
+  const dirs = [];
+  try { dirs.push(app.getPath("userData")); } catch (e) {}
+  try {
+    const base = app.getPath("appData");
+    for (const n of ["FSAE悬架App", "FSAE悬架", "fsae-suspension-app", "FSAE悬架设计"]) {
+      const d = path.join(base, n);
+      if (!dirs.includes(d)) dirs.push(d);
+    }
+  } catch (e) {}
+  return dirs.map((d) => path.join(d, ARCHIVE_NAME));
+}
+function readArchive() {
+  let best = null;
+  for (const f of archiveCandidates()) {
+    try {
+      const st = fs.statSync(f);
+      if (!best || st.mtimeMs > best.mtimeMs) best = { f, mtimeMs: st.mtimeMs };
+    } catch (e) {}
+  }
+  if (!best) return null;
+  try { return fs.readFileSync(best.f, "utf8"); } catch (e) { return null; }
+}
+function writeArchive(json) {
+  if (!json || json.length > 5 * 1024 * 1024) return;
+  try { JSON.parse(json); } catch (e) { return; }
+  const target = archiveCandidates()[0];
+  try {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    try { fs.copyFileSync(target, target + ".bak"); } catch (e) {}
+    const tmp = target + ".tmp";
+    fs.writeFileSync(tmp, json, "utf8");
+    fs.renameSync(tmp, target);
+  } catch (e) { console.warn("archive write failed:", e && e.message); }
+}
+ipcMain.on("fsae-archive-read", (e) => { e.returnValue = readArchive(); });
+ipcMain.on("fsae-archive-write", (_e, json) => writeArchive(json));
 
 /* 页面仍走 file://（保住既有 localStorage/IndexedDB 里的硬点与车架），
    但 Chromium 禁止 file:// 页面 fetch 本地文件，occt 的 .wasm 因此加载失败
@@ -49,7 +93,7 @@ function createWindow() {
     width: 1440,
     height: 960,
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, "preload.js") },
   });
   // platform=electron tells www/update-check.js to stay out of the way:
   // the desktop build handles updates natively below.
@@ -237,6 +281,8 @@ function setupAutoUpdate() {
   });
 }
 
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+app.on("second-instance", () => { if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); } });
 app.whenReady().then(() => {
   registerAppProtocol();
   createWindow();
