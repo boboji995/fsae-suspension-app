@@ -1,4 +1,4 @@
-# FSAE 悬架 App
+# FSAE悬架
 
 FSAE 赛车悬架设计工具：前悬双叉臂直推、后悬解耦摇臂（横置/斜置弹簧）、后悬直推三种模式。运动学参数与 Adams 对标（camber/toe/MR/RC），支持反向优化、车架距离校核、Adams 硬点 .cmd 与 CATIA 点导出。
 
@@ -6,7 +6,7 @@ FSAE 赛车悬架设计工具：前悬双叉臂直推、后悬解耦摇臂（横
 
 到本仓库 **Releases** 页下载最新版：
 
-- Windows：`FSAE悬架App Setup x.x.x.exe`（安装版）或 portable 免安装版，双击运行。首次运行 Windows 可能提示未知发布者，点「更多信息 → 仍要运行」。
+- Windows：`FSAE.Setup.x.x.x.exe`（安装版）或 portable 免安装版，双击运行。首次运行 Windows 可能提示未知发布者，点「更多信息 → 仍要运行」。
 - 安卓：`app-debug.apk`，手机上允许「安装未知应用」后安装。
 
 没有 Release 时，可在 **Actions** 页打开最近一次成功的 Build App 运行，在 Artifacts 里下载 `windows-exe` / `android-apk`。

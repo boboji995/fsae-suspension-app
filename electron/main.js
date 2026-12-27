@@ -3,6 +3,9 @@ const path = require("path");
 const fs = require("fs");
 const https = require("https");
 
+/* 产品名改为 FSAE悬架后，userData 仍指向旧目录，保住已存硬点/车架不丢 */
+try { app.setPath("userData", path.join(app.getPath("appData"), "FSAE悬架App")); } catch (e) {}
+
 /* 页面仍走 file://（保住既有 localStorage/IndexedDB 里的硬点与车架），
    但 Chromium 禁止 file:// 页面 fetch 本地文件，occt 的 .wasm 因此加载失败
    且 Emscripten abort 后 Promise 永不 settle，表现为选 STP 后毫无反应。
@@ -86,7 +89,7 @@ function checkPortableUpdate() {
           const { response } = await dialog.showMessageBox(mainWindow, {
             type: "info",
             title: "发现新版本",
-            message: `FSAE悬架App ${rel.tag_name} 已发布（当前 ${app.getVersion()}）`,
+            message: `FSAE悬架 ${rel.tag_name} 已发布（当前 ${app.getVersion()}）`,
             detail: "免安装版不能自动更新，点「去下载」到发布页下载新版覆盖即可，硬点和配置不受影响。",
             buttons: ["去下载", "稍后"],
             defaultId: 0,
@@ -173,7 +176,7 @@ function setupAutoUpdate() {
     const { response } = await dialog.showMessageBox(mainWindow, {
       type: "info",
       title: "发现新版本",
-      message: `FSAE悬架App ${info.version} 已发布（当前 ${app.getVersion()}）`,
+      message: `FSAE悬架 ${info.version} 已发布（当前 ${app.getVersion()}）`,
       detail: "现在下载更新吗？下载在后台进行，进度显示在任务栏和窗口标题；硬点和配置保存在本机，不受更新影响。",
       buttons: ["下载更新", "稍后"],
       defaultId: 0,

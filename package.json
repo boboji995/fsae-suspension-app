@@ -15,9 +15,11 @@
       "deleteAppDataOnUninstall": false,
       "installerIcon": "icon.ico",
       "uninstallerIcon": "icon.ico",
-      "artifactName": "FSAE.App.Setup.${version}.${ext}"
+      "artifactName": "FSAE.Setup.${version}.${ext}",
+      "shortcutName": "FSAE悬架",
+      "uninstallDisplayName": "FSAE悬架"
     },
-    "productName": "FSAE悬架App",
+    "productName": "FSAE悬架",
     "win": {
       "target": [
         "nsis",
@@ -34,7 +36,7 @@
       }
     ],
     "portable": {
-      "artifactName": "FSAE.App.${version}.${ext}"
+      "artifactName": "FSAE.${version}.${ext}"
     }
   },
   "dependencies": {
@@ -43,7 +45,7 @@
     "occt-import-js": "0.0.23",
     "electron-updater": "^6.3.9"
   },
-  "description": "FSAE 悬架设计 App（前悬直推 / 后悬解耦 / 后悬直推，Adams 对标）",
+  "description": "FSAE 悬架设计（前悬直推 / 后悬解耦 / 后悬直推，Adams 对标）",
   "devDependencies": {
     "@capacitor/cli": "^6.2.0",
     "electron": "^33.2.0",
@@ -59,5 +61,5 @@
     "start": "npm run prepare-www && electron .",
     "assets": "capacitor-assets generate --android"
   },
-  "version": "1.3.2"
+  "version": "1.3.3"
 }
