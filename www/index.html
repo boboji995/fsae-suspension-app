@@ -706,8 +706,8 @@
 <div class="pcard" id="p-camber-gain"><div class="ph"><span class="pn">2</span>外倾增益<span class="pv">°/25mm（正 = 上跳更负）</span></div><div class="pb">
 <canvas class="dgcv" data-dg="cg" height="150"></canvas><ul><li><b>定义</b> 每 25 mm 上跳，外倾变负多少：−[camber(+25) − camber(0)]。</li><li><b>单位/正负</b> °/25mm（正 = 上跳更负）</li><li><b>在 App</b> ③ 页「外倾增益」行；⑩ 可设为优化目标</li></ul></div></div>
 <div class="pcard" id="p-kpi"><div class="ph"><span class="pn">3</span>KPI 主销内倾<span class="pv">°（正 = 上端向车内）</span></div><div class="pb"><canvas class="dgv" id="dgKpi" height="112"></canvas><ul><li><b>定义</b> 主销轴线在正视图中相对竖直线的内倾角。</li><li><b>单位/正负</b> °（正 = 上端向车内）</li><li><b>在 App</b> ② 静态摘要 KPI 卡；④ 正视 KPI 圆弧标注</li></ul></div></div>
-<div class="pcard" id="p-scrub"><div class="ph"><span class="pn">4</span>scrub 主销偏置<span class="pv">mm（正 = 主销点在轮心内侧）</span></div><div class="pb">
-<canvas class="dgcv" data-dg="scrub" height="150"></canvas><ul><li><b>定义</b> 主销路面交点到接地点 CP（含 camber 横移）的横向距离，Adams 口径。</li><li><b>单位/正负</b> mm（正 = 主销点在轮心内侧）</li><li><b>在 App</b> ② 静态摘要 scrub 卡；④ 正视 scrub 尺寸线</li></ul></div></div>
+<div class="pcard" id="p-scrub"><div class="ph"><span class="pn">4</span>scrub 主销偏置<span class="pv">mm（正 = 主销点在接地点 CP 内侧）</span></div><div class="pb">
+<canvas class="dgcv" data-dg="scrub" height="150"></canvas><ul><li><b>定义</b> 主销路面交点到接地点 CP（含 camber 横移）的横向距离，Adams 口径。</li><li><b>单位/正负</b> mm（正 = 主销点在接地点 CP 内侧）</li><li><b>在 App</b> ② 静态摘要 scrub 卡；④ 正视 scrub 尺寸线</li></ul></div></div>
 <div class="pcard" id="p-rc-h"><div class="ph"><span class="pn">5</span>RC 高度（含轮胎压缩）<span class="pv">mm（0 = 地面）</span></div><div class="pb"><canvas class="dgcv" data-dg="rc-h" height="150"></canvas><ul><li><b>定义</b> 接地点 CP（含 camber 横移、轮胎压缩下沉 Fz/kt）与前视瞬心 IC 连线在车中线处相对下沉后 CP 平面的高度，Adams 口径。</li><li><b>单位/正负</b> mm（0 = 地面）</li><li><b>在 App</b> ② RC 卡；④ 正视 RC 点；③ RC 曲线</li></ul></div></div>
 <div class="pcard" id="p-rc-y"><div class="ph"><span class="pn">6</span>RC 横向位置<span class="pv">mm（相对车中线）</span></div><div class="pb"><canvas class="dgcv" data-dg="rc-y" height="150"></canvas><ul><li><b>定义</b> RC 在横向相对车中线的位置；左右对称布置时恰在中线上。</li><li><b>单位/正负</b> mm（相对车中线）</li><li><b>在 App</b> ④ 正视 y=0 中线与 RC 点</li></ul></div></div>
 <div class="pcard" id="p-fvsa"><div class="ph"><span class="pn">7</span>FVSA 长度<span class="pv">mm</span></div><div class="pb">
@@ -715,7 +715,7 @@
 </div></div>
       <div class="gsec"><div class="gname">B 侧视图</div><div class="pm-grid">
 <div class="pcard" id="p-caster"><div class="ph"><span class="pn">8</span>caster 主销后倾<span class="pv">°（正 = 上端后倾）</span></div><div class="pb"><canvas class="dgcv" data-dg="caster" height="150"></canvas><ul><li><b>定义</b> 主销轴线在侧视图中相对竖直线的后倾角。</li><li><b>单位/正负</b> °（正 = 上端后倾）</li><li><b>在 App</b> ② caster 卡；⑤ 侧视图标注</li></ul></div></div>
-<div class="pcard" id="p-trail"><div class="ph"><span class="pn">9</span>trail 机械拖距<span class="pv">mm（正 = 地面点在轮心之前）</span></div><div class="pb"><canvas class="dgcv" data-dg="trail" height="150"></canvas><ul><li><b>定义</b> 主销地面点到轮心地面投影的纵向距离。</li><li><b>单位/正负</b> mm（正 = 地面点在轮心之前）</li><li><b>在 App</b> ② trail 卡；⑤ 侧视（含地面点放大图）</li></ul></div></div>
+<div class="pcard" id="p-trail"><div class="ph"><span class="pn">9</span>trail 机械拖距<span class="pv">mm（正 = 地面点在 CP 之前）</span></div><div class="pb"><canvas class="dgcv" data-dg="trail" height="150"></canvas><ul><li><b>定义</b> 主销地面点到接地点 CP 的纵向距离（沿轮平面量取，Adams 口径）。</li><li><b>单位/正负</b> mm（正 = 地面点在 CP 之前）</li><li><b>在 App</b> ② trail 卡；⑤ 侧视（含地面点放大图）</li></ul></div></div>
 <div class="pcard" id="p-kp-ground"><div class="ph"><span class="pn">10</span>主销地面点<span class="pv">mm（x, y）</span></div><div class="pb">
 <canvas class="dgcv" data-dg="kpg" height="150"></canvas><ul><li><b>定义</b> 主销轴线与地面的交点，由上下球头 + KPI + caster 共同决定。</li><li><b>单位/正负</b> mm（x, y）</li><li><b>在 App</b> ⑤ 侧视「主销地面点」标注</li></ul></div></div>
 <div class="pcard" id="p-anti"><div class="ph"><span class="pn">11</span>SVSA / anti-dive 抗点头<span class="pv">%（正 = 抗点头 / 抗后蹲）</span></div><div class="pb">
@@ -1735,7 +1735,8 @@ if (Math.abs(det) < 1e-12) return [NaN, NaN]; // 近平行：无有限瞬心，�
     CP z = 轮心高 − 轮胎半径 − sink，sink = 静态单轮胎荷 Fz/轮胎刚度 kt（整车参数单源，
     hp.rcSink 由 toHp 按前/后轴注入）；扫掠/侧倾全程用同一静态 sink（常数近似，不随行程变胎荷）。
     RC = CP→速度瞬心连线与 y=0 交点相对下沉后 CP 平面的高度 = 名义 RC + q·sink，
-    q = (0−cpy)/(icy−cpy)。scrub/trail 仍量到名义路面。opt.vic 缺省退回投影瞬心（仅兜底）。 */
+    q = (0−cpy)/(icy−cpy)。scrub/trail 按 Adams 口径：主销轴线交到与 CP 同一下沉平面，
+    再把轴向分量按 Adams toe 旋转（沿轮平面/轮心轴线投影量取，opt.toe 传入）。opt.vic 缺省退回投影瞬心（仅兜底）。 */
 function staticGeom(hp, BL, BU, WC, camberDeg, opt) {
 BL = BL || hp.lca_o; BU = BU || hp.uca_o;
 const wc = WC || hp.wc;
@@ -1745,8 +1746,10 @@ const zgNom = wc[2] - R;
 const zg = zgNom - (isFinite(hp.rcSink) ? hp.rcSink : 0);   /* CP 下沉 sink=Fz/kt */
 const cpy = wc[1] - Math.sign(wc[1] || -1) * R * Math.sin(cam);
 const dy = BU[1] - BL[1], dz = BU[2] - BL[2], dx = BU[0] - BL[0];
-const yg = Math.abs(dz) > 1e-9? BL[1] + dy * (zgNom - BL[2]) / dz: NaN;
-const xg = Math.abs(dz) > 1e-9? BL[0] + dx * (zgNom - BL[2]) / dz: NaN;
+const yg = Math.abs(dz) > 1e-9? BL[1] + dy * (zg - BL[2]) / dz: NaN;
+const xg = Math.abs(dz) > 1e-9? BL[0] + dx * (zg - BL[2]) / dz: NaN;
+const toeR = ((opt && isFinite(opt.toe)) ? opt.toe : 0) * RAD;
+const dyg = yg - cpy, dxg = wc[0] - xg;
 const lci = mul(add(hp.lca_f, hp.lca_r),.5), uci = mul(add(hp.uca_f, hp.uca_r),.5);
 const IC = (opt && opt.vic && isFinite(opt.vic.ic[1]))
   ? [opt.vic.ic[1], opt.vic.ic[2]]
@@ -1755,7 +1758,8 @@ const q = (0 - cpy) / (IC[0] - cpy);
 const rc = q * (IC[1] - zg);
 return {
       caster: Math.atan2(dx, dz) * DEG, kpi: Math.atan2(dy, dz) * DEG,
-      scrub: yg - cpy, trail: wc[0] - xg, ic: IC, rc: rc, rcAbs: zg + rc,
+      scrub: dyg * Math.cos(toeR) - dxg * Math.sin(toeR),
+      trail: dxg * Math.cos(toeR) + dyg * Math.sin(toeR), ic: IC, rc: rc, rcAbs: zg + rc,
       ground: [xg, yg], cp: [wc[0], cpy, zg], zg: zg, zgNom: zgNom, lci, uci
     };
   }
@@ -1763,7 +1767,7 @@ return {
   function parallelGeom(hp, x, travel, s0) {
     const st = state(hp, x), m = metrics(hp, x, s0);
     const vic = velocityIC(hp, x, travel);
-    const g = staticGeom(hp, st.BL, st.BU, st.W, m.camber, { travel: travel, vic: vic });
+    const g = staticGeom(hp, st.BL, st.BU, st.W, m.camber, { travel: travel, vic: vic, toe: m.toe });
     return { st: st, m: m, vic: vic, g: g };
   }
   /* 立柱速度瞬心（前视 y-z，x=轮心平面）：由约束雅可比求 dx/dtravel，
@@ -1821,7 +1825,7 @@ return {
     const x0 = solve(hp, 0, [0,0,0]);
     const st0 = state(hp, x0.x), m0 = metrics(hp, x0.x, s0);
     const c0 = isFinite(opt.c0) ? opt.c0 : (isFinite(hp.rcSink) ? hp.rcSink : 0);
-    const g0 = staticGeom(hp, st0.BL, st0.BU, st0.W, m0.camber);
+    const g0 = staticGeom(hp, st0.BL, st0.BU, st0.W, m0.camber, { toe: m0.toe });
     const padHalf = opt.padHalf > 0 ? opt.padHalf : Math.abs(g0.cp[1]);
     const dzRaw = padHalf * Math.tan(phi);
     const dz = dzRaw;
@@ -1987,7 +1991,7 @@ g0: K.parallelGeom(hp, x0.x, 0, s0).g, wc: m.wc };
     const st0 = K.state(hp, x0.x), m0 = K.metrics(hp, x0.x, s0);
     const vic0 = K.velocityIC(hp, x0.x, 0);
     if (vic0.mr > 0 && isFinite(PAR.k)) hp.kw = PAR.k / (vic0.mr * vic0.mr);
-    const G0 = K.staticGeom(hp, st0.BL, st0.BU, st0.W, m0.camber, { travel: 0, vic: vic0 });
+    const G0 = K.staticGeom(hp, st0.BL, st0.BU, st0.W, m0.camber, { travel: 0, vic: vic0, toe: m0.toe });
     const staticOk = x0.err <= 1e-7 && x0.x.every(isFinite);
     if (!staticOk) { for (const k in m0) if (typeof m0[k] === "number") m0[k] = NaN;
       for (const k in G0) if (typeof G0[k] === "number") G0[k] = NaN; }
@@ -2142,7 +2146,7 @@ g0: K.parallelGeom(hp, x0.x, 0, s0).g, wc: m.wc };
     /* ② 侧倾外倾变化率：与后悬/优化同口径，1.5° 净外倾损失/1.5 */
     try {
       const rc15 = K.rollCenter(hp, s0, 1.5, { kw: derived.kw });
-      derived.camRoll = Math.abs((rc15.bump.m.camber + 1.5) - m0.camber) / 1.5;
+      derived.camRoll = ((rc15.bump.m.camber + 1.5) - m0.camber) / 1.5;   /* v1.4.1 带符号 Adams 口径，过补偿为负（原 Math.abs 折叠） */
     } catch (e) { derived.camRoll = NaN; }
     /* ⑥ 侧倾外倾变化率曲线（Adams roll camber coefficient）：1 + d(camber)/dφ，中心差分 */
     {
@@ -2195,9 +2199,9 @@ g0: K.parallelGeom(hp, x0.x, 0, s0).g, wc: m.wc };
   /* ---------- KPI 卡 ---------- */
   /* ---------- 判据区间常量（全站唯一来源，改这里就全站一致） ---------- */
   const BAND = {
-    camGain: [0.40, 1.00],       // 外倾增益 °/25mm（正 = 上跳更负）
-    camPeak: [0.80, 2.00],       // camber 峰峰 °
-    toeSpan: [null, 0.20], toeBest: 0.10,
+    /* v1.4.1：文档目标残留清除——外倾增益只显示数值（信息项），Δcamber 只留变化量上限，toe 不再分「优」级 */
+    camPeak: [null, 2.00],       // Δcamber 峰峰上限 °
+    toeSpan: [null, 0.20],
     castPeak: [null, 0.20],
     kpiPeak: [null, 2.00],
     /* RC ±25 轮跳内垂向变化：只显示数值与范围，不出判定 */
@@ -2205,8 +2209,7 @@ g0: K.parallelGeom(hp, x0.x, 0, s0).g, wc: m.wc };
     mrSpan: [null, 0.20],
     trackChg: [null, 10],
     rollRcChg: [null, 2],      // 侧倾 RC 高度变化上限 mm
-    frameBand: [19, 25],
-    rollNetCam: [null, 2]       // 侧倾时外侧轮外倾净值 |net| ≤2°
+    frameBand: [19, 25]
   };
   const inBand = (v, b) => isFinite(v) && (b[0] === null || v >= b[0]) && (b[1] === null || v <= b[1]);
   const bandTxt = (b, u) => (b[0] === null ? "≤ " + b[1] : b[0] + "–" + b[1]) + (u || "");
@@ -2233,7 +2236,6 @@ g0: K.parallelGeom(hp, x0.x, 0, s0).g, wc: m.wc };
   window.__frontTireClear = frontTireClear;
   function renderKpis() {
     const d = RES.derived, m = RES.m0, g = RES.G0;
-    const camCls = !isFinite(d.camGain25) ? ["warn", "求解失败"] : inBand(d.camGain25, BAND.camGain) ? ["ok", "达标"] : ["warn", "越界"];
     const bsCls = !isFinite(d.bumpSteerSpan) ? ["warn", "求解失败"] : inBand(d.bumpSteerSpan, BAND.toeSpan) ? ["ok", "达标"] : ["bad", "越界"];
     const rcCls = !isFinite(g.rc) ? ["warn", "求解失败"] : null; // RC85为本车设计值，旧20-50带不适用，信息项
     /* ① 参数区摘要行（同后悬直推 hpMini 位置/格式）：全部取内核实时值 m0/derived/G0/rows[0]，不写死 */
@@ -2251,7 +2253,7 @@ g0: K.parallelGeom(hp, x0.x, 0, s0).g, wc: m.wc };
       kpiCard("trail", fx(g.trail, 2), "mm", "Adams 口径"),
       kpiCard("RC 高度（含轮胎压缩）", fx(g.rc, 2), "mm", "RC 含轮胎压缩（CP 下沉 Fz/kt），为参考值，具体以 Adams 数据为准。", rcCls),
       kpiCard("toe 摆幅", fx(d.bumpSteerSpan, 4), "°", "判据 " + bandTxt(BAND.toeSpan, " °"), bsCls),
-      kpiCard("外倾增益", fx(d.camGain25, 3), "°/25mm", "判据 " + bandTxt(BAND.camGain, " °/25mm"), camCls),
+      kpiCard("外倾增益", fx(d.camGain25, 3), "°/25mm", "信息项（正 = 上跳更负）"),
       kpiCard("侧倾外倾变化率", fx(d.camRoll, 3), "°/°", "1.5° 净损失/1.5"),
       kpiCard("MR", fx(d.mr0, 4), "—", "轮跳 / 减震器行程"),
       kpiCard("轮端刚度 k_w", fx(d.kw, 2), "N/mm", "k / MR²（k = " + fx(d.kSpring, 1) + " N/mm，MR = " + fx(d.mr0, 4) + "）"),
@@ -2392,8 +2394,8 @@ g0: K.parallelGeom(hp, x0.x, 0, s0).g, wc: m.wc };
     /* 脚注里的区间全部从 BAND 取，避免页头/行里两套数 */
     const setBd = (id, t) => { const e = $(id); if (e) e.textContent = t; };
     setBd("bdCam", bandTxt(BAND.camPeak, "°"));
-    setBd("bdGain", bandTxt(BAND.camGain, " °/25mm"));
-    setBd("bdToe", bandTxt(BAND.toeSpan, "°") + "（优 ≤ " + BAND.toeBest + "°）");
+    setBd("bdGain", "信息项");
+    setBd("bdToe", bandTxt(BAND.toeSpan, "°"));
     setBd("bdCast", bandTxt(BAND.castPeak, "°"));
     setBd("bdKpi", bandTxt(BAND.kpiPeak, "°"));
     setBd("bdRc", "信息项");
@@ -2411,10 +2413,10 @@ const toeAllSpan = failedN ? NaN : Math.max.apply(null, rows.map(r => r.toeRaw))
       { n: "camber", u: "°", a: rm.camber, b: rp.camber, s: r0.camber, pp: camSpan,
         rng: "峰峰 " + bandTxt(BAND.camPeak, "°"), ok: inBand(camSpan, BAND.camPeak) },
       { n: "外倾增益", u: "°/25mm", a: null, b: null, s: 0,
-        pp: -(rp.camber - r0.camber), rng: bandTxt(BAND.camGain, " °/25mm（正 = 上跳更负）"),
-        ok: inBand(-(rp.camber - r0.camber), BAND.camGain),
+        pp: -(rp.camber - r0.camber), rng: "信息项（正 = 上跳更负）",
+        ok: true, info: true,
         gain: true },
-{ n: "toe（Adams 口径）", u: "°", a: rm.toeRaw, b: rp.toeRaw, s: r0.toeRaw,pp: toeAllSpan, ppNote: "端差 " + fx(Math.abs(rp.toeRaw - rm.toeRaw), 3),rng: "摆幅 " + bandTxt(BAND.toeSpan, "°（优 ≤ " + BAND.toeBest + "°）"), ok: inBand(toeAllSpan, BAND.toeSpan) },
+{ n: "toe（Adams 口径）", u: "°", a: rm.toeRaw, b: rp.toeRaw, s: r0.toeRaw,pp: toeAllSpan, ppNote: "端差 " + fx(Math.abs(rp.toeRaw - rm.toeRaw), 3),rng: "摆幅 " + bandTxt(BAND.toeSpan, "°"), ok: inBand(toeAllSpan, BAND.toeSpan) },
       { n: "caster", u: "°", a: rm.caster, b: rp.caster, s: r0.caster, pp: castSpan,
         rng: "峰峰 " + bandTxt(BAND.castPeak, "°"), ok: inBand(castSpan, BAND.castPeak) },
       { n: "KPI", u: "°", a: rm.kpi, b: rp.kpi, s: r0.kpi, pp: kpiSpan,
@@ -2451,7 +2453,7 @@ const toeAllSpan = failedN ? NaN : Math.max.apply(null, rows.map(r => r.toeRaw))
     const dg = $("bsDiag");
     if (dg && RES && RES.derived) {
       const d = RES.derived, sym = Math.abs(d.bsOdd) < 0.02;
-      dg.innerHTML = "<b>toe 摆幅</b>：斜率 " + fx(d.bsSlope0, 5) + " °/mm，奇分量 " + fx(d.bsOdd, 4) + "°，偶分量 " + fx(d.bsEven, 4) + "°，摆幅 " + fx(d.bumpSteerSpan, 4) + "°（判据 ≤ " + BAND.toeSpan[1] + "°，优 ≤ " + BAND.toeBest + "°：" + (!isFinite(d.bumpSteerSpan) ? "求解失败" : d.bumpSteerSpan <= BAND.toeBest ? "优" : d.bumpSteerSpan <= BAND.toeSpan[1] ? "达标" : "越界") + "）。";
+      dg.innerHTML = "<b>toe 摆幅</b>：斜率 " + fx(d.bsSlope0, 5) + " °/mm，奇分量 " + fx(d.bsOdd, 4) + "°，偶分量 " + fx(d.bsEven, 4) + "°，摆幅 " + fx(d.bumpSteerSpan, 4) + "°（判据 ≤ " + BAND.toeSpan[1] + "°：" + (!isFinite(d.bumpSteerSpan) ? "求解失败" : d.bumpSteerSpan <= BAND.toeSpan[1] ? "达标" : "越界") + "）。";
     }
   }
   let BASE = null;          // { hp, rows, tag } 基准（对比用）
@@ -3192,7 +3194,7 @@ rows.map(r => `<tr${r.ok === false ? " style=\"color:#b91c1c\"" : ""}><td>${r.t.
       `<table class="rolltbl"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:8%"></colgroup><tr><th>侧倾角 φ °</th><th>Δz 外 mm</th><th>外侧 camber °</th><th>内侧 camber °</th>
        <th>外侧净 camber °</th><th>侧倾外倾变化率 °/°</th><th>外侧 toe °</th><th>RC y mm</th><th>RC z mm</th><th>MR 外</th><th>减震器 外 mm</th></tr>` +
       rs.map(r => `<tr${Math.abs(r.a-(PAR.roll||0))<0.126?' style="background:#ecfeff;font-weight:700"':''}><td>${r.a.toFixed(2)}</td><td>${fx(r.dz, 1)}</td><td>${fx(r.camO, 3)}</td>
-        <td>${fx(r.camI, 3)}</td><td class="${inBand(Math.abs(r.netO), BAND.rollNetCam) ? "ok" : "warn"}">${fx(r.netO, 3)}</td>
+        <td>${fx(r.camI, 3)}</td><td>${fx(r.netO, 3)}</td>
         <td>${fx(rateAt(r.a), 3)}</td><td>${fx(r.toeO, 4)}</td><td>${fx(r.rcY, 1)}</td><td>${fx(r.rcZ, 1)}</td>
         <td>${fx(r.mrO, 4)}</td><td>${fx(r.LdO, 1)}</td></tr>`).join("") + `</table>
       <div class="note" style="margin-top:4px">外侧净 camber = camber + 侧倾角；侧倾外倾变化率正 = 每侧倾 1° 净外倾损失。</div>`;
@@ -4479,7 +4481,7 @@ const G0 = K.parallelGeom(hp, x0.x, 0, s0).g;
     const rcA = K.rollCenter(hp, s0, 1.5, { kw: kwRoll });
     const rc0 = K.rollCenter(hp, s0, 0, { kw: kwRoll });
     const mo = rcA.bump.m;
-    out.camRoll = Math.abs((mo.camber + 1.5) - out.camber) / 1.5;   // 侧倾外倾变化率（Adams roll camber coefficient，净损失/°）
+    out.camRoll = ((mo.camber + 1.5) - out.camber) / 1.5;   // 侧倾外倾变化率（Adams roll camber coefficient，净损失/°）
     out.toeRoll = Math.abs(mo.toe - out.toe);
     out.rcRoll = Math.abs(rcA.rcZ - rc0.rcZ);                 // 侧倾 ±1.5° 时 RC 高度变化量
     out.rcRollAbs = rcA.rcZ;
@@ -6585,7 +6587,7 @@ window.GL3D = (function () {
 
   /* RC（含轮胎压缩，唯一口径，与前悬 KIN 同定义）：CP z = 轮心高 − 轮胎半径 − sink，
      sink = 后轴静态单轮胎荷 Fz/kt（整车参数单源 VEHCORE，扫掠/侧倾常数近似）；
-     CP 横向随 camber 偏移；scrub/trail 仍量到名义路面。 */
+     CP 横向随 camber 偏移；scrub/trail 按 Adams 口径交到同一下沉平面并按 Adams toe 旋转。 */
   function rcOf(hp, BL, BU, W, camberDeg, travel) {
     const lci = mul(add(hp.get('lca_f'), hp.get('lca_r')), 0.5);
     const uci = mul(add(hp.get('uca_f'), hp.get('uca_r')), 0.5);
@@ -6618,7 +6620,7 @@ window.GL3D = (function () {
        toeGeom 仅供 3D 轮平面姿态。 */
     const toe = 2 * STATIC_TOE_DEG - toeGeom;
     const { P, rc, rcAbs, cp, zg, zgNom } = rcOf(hp, s.BL, s.BU, s.W, camber, travel || 0);
-    const t = (zgNom - s.BL[2]) / (s.BU[2] - s.BL[2]);
+    const t = (zg - s.BL[2]) / (s.BU[2] - s.BL[2]);   /* v1.4.1：与 CP 同一下沉平面（原名义路面） */
     const g = add(s.BL, mul(sub(s.BU, s.BL), t));
     const dxg = s.W[0] - g[0], dyg = g[1] - cp[1], toeR = toe / DEG;
     return {
@@ -8034,7 +8036,6 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       const p0 = RK.poseAt(tab, 0), pp = RK.poseAt(tab, 25);
       if (p0 && pp) gain = -(pp.camber - p0.camber);   /* −[camber(+25) − camber(0)]，同③/⑧/优化 */
     } catch (e) {}
-    const gainCls = !isFinite(gain) ? ['warn', '求解失败'] : (gain >= 0.4 && gain <= 1) ? ['ok', '达标'] : ['warn', '越界'];
     const toeCls = !isFinite(toeSpan) ? ['warn', '求解失败'] : (toeSpan <= 0.2) ? ['ok', '达标'] : ['bad', '越界'];
     const kH = parseFloat(($('rKHeave') || {}).value), kR = parseFloat(($('rKRoll') || {}).value);
     const kw = (isFinite(kH) && isFinite(rH)) ? kH * rH * rH / 2 : NaN;
@@ -8051,7 +8052,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       kpi('trail', f2(P.trail), 'mm', 'Adams 口径'),
       kpi('RC 高度（含轮胎压缩）', f2(P.rc), 'mm', 'RC 含轮胎压缩（CP 下沉 Fz/kt），为参考值，具体以 Adams 数据为准。'),
       kpi('toe 摆幅', f4(toeSpan), '°', '判据 ≤ 0.2°', toeCls),
-      kpi('外倾增益', f3(gain), '°/25mm', '判据 0.4–1°/25mm', gainCls),
+      kpi('外倾增益', f3(gain), '°/25mm', '信息项（正 = 上跳更负）'),
       kpi('侧倾外倾变化率', f3(rearRollCamRate(1.5)), '°/°', '1.5° 净损失/1.5'),
       kpi('MR横置 / MR斜置', f4(mrH) + ' / ' + f4(mrR), '—', '轮跳 / 弹簧行程'),
       kpi('轮端刚度 k_w', f2(kw), 'N/mm', '横置 k·r²/2（k = ' + f2(kH) + ' N/mm，r = ' + f4(rH) + '）'),
@@ -8457,10 +8458,10 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       const even = (mp.toe + mm.toe) / 2 - m0.toe;
       const grade = fails.length ? '求解失败'
         : !isFinite(toeAllSpan) ? '求解失败'
-        : toeAllSpan <= B.toeBest ? '优' : toeAllSpan <= B.toeSpan[1] ? '达标' : '越界';
+        : toeAllSpan <= B.toeSpan[1] ? '达标' : '越界';
       dg.innerHTML = '<b>toe 诊断</b>：斜率 ' + f(slope, 5) + ' °/mm · 奇分量 ' + f(odd, 4) +
         '° · 偶分量 ' + f(even, 4) + '° · 摆幅 ' + f(toeAllSpan, 4) + '°（判据 ≤ ' + B.toeSpan[1] +
-        '°，优 ≤ ' + B.toeBest + '°：<b class="' + (grade === '越界' || grade === '求解失败' ? 'warn' : 'ok') + '">' + grade + '</b>）';
+        '°：<b class="' + (grade === '越界' || grade === '求解失败' ? 'warn' : 'ok') + '">' + grade + '</b>）';
     }
 
     if (box) {
@@ -8468,10 +8469,10 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
         { n: "camber", u: "°", s: m0.camber, a: mm.camber, b: mp.camber, pp: camSpan,
           rng: "峰峰 " + rBandTxt(B.camPeak, "°"), ok: inB(camSpan, B.camPeak) },
         { n: "外倾增益", u: "°/25mm", gain: true, pp: -(mp.camber - m0.camber),
-          rng: rBandTxt(B.camGain, " °/25mm（正 = 上跳更负）"), ok: inB(-(mp.camber - m0.camber), B.camGain) },
+          rng: "信息项（正 = 上跳更负）", ok: true, info: true },
         { n: "toe", u: "°", s: m0.toe, a: mm.toe, b: mp.toe,
           pp: toeAllSpan, ppNote: "端差 " + f(Math.abs(mp.toe - mm.toe), 3),
-          rng: "摆幅 " + rBandTxt(B.toeSpan, "°（优 ≤ " + B.toeBest + "°）"), ok: inB(toeAllSpan, B.toeSpan) },
+          rng: "摆幅 " + rBandTxt(B.toeSpan, "°"), ok: inB(toeAllSpan, B.toeSpan) },
         { n: "caster", u: "°", s: m0.caster, a: mm.caster, b: mp.caster, pp: castSpan,
           rng: "峰峰 " + rBandTxt(B.castPeak, "°"), ok: inB(castSpan, B.castPeak) },
         { n: "KPI", u: "°", s: m0.kpi, a: mm.kpi, b: mp.kpi, pp: kpiSpan,
@@ -8901,8 +8902,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       kv('RC y / z（φ=' + ANG.toFixed(2) + '°）', fN(last.rcY, 1) + ' / ' + fN(last.rcZ, 1), 'mm') +
       kv('ΔRC 高度（0→φ）', fN(Math.abs(last.rcZ-mid.rcZ),2), 'mm', '判据 ≤ ' + ((window.BAND && BAND.rollRcChg[1]) || 2) + ' mm',
          Math.abs(last.rcZ - mid.rcZ) <= ((window.BAND && BAND.rollRcChg[1]) || 2) ? '#15803d' : '#dc2626') +
-      kv('外侧净 camber（φ）', fN(last.netO, 3), '°', '判据 |·| ≤ ' + ((window.BAND && BAND.rollNetCam[1]) || 2) + '°',
-         Math.abs(last.netO) <= ((window.BAND && BAND.rollNetCam[1]) || 2) ? '#15803d' : '#dc2626') +
+      kv('外侧净 camber（φ）', fN(last.netO, 3), '°', '信息项') +
       kv('摇臂转角变化 外 / 内', fN(dRockH, 3) + ' / ' + fN(dRockL, 3), '°') +
       kv('横置总距 0° → φ', fN(H0, 1) + '→' + fN(HU, 1), 'mm（Δ' + fN(HU - H0, 2) + '）') +
       kv('斜置总距 0° → φ', fN(R0, 1) + '→' + fN(RU, 1), 'mm（Δ' + fN(RU - R0, 2) + '）') +
@@ -8910,8 +8910,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       kv('后轴侧倾刚度 Kφ', isFinite(kRoll) ? fN(KPHI * kRoll, 1) : '—', isFinite(kRoll) ? 'N·m/deg（k = ' + kRoll + ' N/mm）' : '填斜置 k 后显示') +
       kv('横置轮端刚度', isFinite(kHeave) ? fN(kHeave * mrHeave.ride * mrHeave.ride / 2, 2) : '—', isFinite(kHeave) ? 'N/mm（k = ' + kHeave + ' N/mm）' : '填横置 k 后显示') +
       kv('斜置轮端刚度', isFinite(kRoll) ? fN(kRoll * mrR * mrR / 2, 2) : '—', isFinite(kRoll) ? 'N/mm（k = ' + kRoll + ' N/mm）' : '填斜置 k 后显示');
-    if (note) note.textContent = '判据：外侧净 camber |·| ≤ ' + ((window.BAND && BAND.rollNetCam[1]) || 2) +
-      '° · ΔRC 高度 ≤ ' + ((window.BAND && BAND.rollRcChg[1]) || 2) + ' mm。Kφ 仅弹簧；Adams 含预紧几何刚度。';
+    if (note) note.textContent = '判据：ΔRC 高度 ≤ ' + ((window.BAND && BAND.rollRcChg[1]) || 2) + ' mm；外侧净 camber 为信息项。Kφ 仅弹簧；Adams 含预紧几何刚度。';
 
     const vs = ANG.toFixed(2);
     [['rRollSweepTxt', vs], ['rRollSweepVal', vs + '°'], ['rRollSweepTxt2', '2']].forEach(function (it) {
@@ -8925,15 +8924,13 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       '<table class="rolltbl"><colgroup><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:9%"></colgroup><thead><tr><th>侧倾角 φ °</th><th>Δz 外 mm</th><th>外侧 camber °</th><th>内侧 camber °</th>' +
       '<th>外侧净 camber °</th><th>侧倾外倾变化率 °/°</th><th>外侧 toe °</th><th>内侧 toe °</th><th>RC y mm</th><th>RC z mm</th><th>横置总距 mm</th><th>斜置总距 mm</th></tr></thead><tbody>' +
       rows.map(r => {
-        const netOk = Math.abs(r.netO) <= ((window.BAND && BAND.rollNetCam[1]) || 2);
         const dRc = Math.abs(r.rcZ - mid.rcZ);
         const rcOk = dRc <= ((window.BAND && BAND.rollRcChg[1]) || 2);
         return '<tr' + (Math.abs(r.a-ANG)<0.126?' style="background:#ecfeff;font-weight:700"':'') + '><td>' + r.a.toFixed(2) + '</td><td>' + fN(r.dz, 1) + '</td><td>' + fN(r.camO, 3) + '</td><td>' + fN(r.camI, 3) +
-        '</td><td class="' + (netOk ? 'ok' : 'warn') + '"><b>' + fN(r.netO, 3) + '</b></td><td>' + fN(rollCamRateAt(r.a), 3) + '</td><td>' + fN(r.toeO, 3) + '</td><td>' + fN(r.toeI, 3) + '</td><td>' + fN(r.rcY, 1) +
+        '</td><td><b>' + fN(r.netO, 3) + '</b></td><td>' + fN(rollCamRateAt(r.a), 3) + '</td><td>' + fN(r.toeO, 3) + '</td><td>' + fN(r.toeI, 3) + '</td><td>' + fN(r.rcY, 1) +
         '</td><td class="' + (rcOk ? 'ok' : 'warn') + '" title="ΔRC ' + fN(dRc, 2) + ' mm">' + fN(r.rcZ, 1) + '</td><td>' + fN(r.heave, 1) + '</td><td>' + fN(r.roll, 1) + '</td></tr>';
       }).join('') +
-      '</tbody></table><div class="note" style="margin-top:4px">外侧净 camber = camber + |φ|，判据 |·| ≤ ' +
-      ((window.BAND && BAND.rollNetCam[1]) || 2) + '°；RC z 判据 ΔRC（相对 0°）≤ ' +
+      '</tbody></table><div class="note" style="margin-top:4px">外侧净 camber = camber + |φ|（信息项）；RC z 判据 ΔRC（相对 0°）≤ ' +
       ((window.BAND && BAND.rollRcChg[1]) || 2) + ' mm。</div>';
     const rcNow = $('rRcJumpNow'); if (rcNow) rcNow.textContent = 'y ' + fN(last.rcY, 1) + ' / z ' + fN(last.rcZ, 1) + ' mm';
     const netNow = $('rNetCamNow'); if (netNow) netNow.textContent = fN(last.netO, 3) + ' ° @φ=' + vs + '°';
@@ -9010,7 +9007,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       }
       g.fillStyle = '#5d6b7a'; g.font = '11px Consolas,monospace'; g.textAlign = 'center';
       g.fillText('roll ' + ANG.toFixed(2) + '° · 右轮 Δz = ' + fN(dzR, 1) + ' mm · 外侧净 camber ' +
-        fN(last.netO, 3) + '°（|·| ≤ ' + ((window.BAND && BAND.rollNetCam[1]) || 2) + '°）· ΔRC ' +
+        fN(last.netO, 3) + '° · ΔRC ' +
         fN(Math.abs(last.rcZ - mid.rcZ), 2) + ' mm（≤ ' + ((window.BAND && BAND.rollRcChg[1]) || 2) + ' mm）',
         W / 2, H - 10);
       g.textAlign = 'left';
@@ -9141,19 +9138,24 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
     const kphi = isFinite(kR) ? kR * Math.pow(rR * half, 2) * Math.PI / 180 / 1000 : NaN;
     let clr = NaN; try { clr = rearTireClear().min; } catch (e) {}
     const F = (v, n) => (v == null || !isFinite(v)) ? '—' : (+v).toFixed(n == null ? 3 : n);
-    /* 示意图（示意，非比例）：正视 / 侧视 / 俯视 toe / 弹簧模态 / 侧倾 */
+    /* 说明图按实时几何画（角度放大 4 倍示意，IC/RC 位置按实算缩放截断） */
+    const _dg = (() => { const cl = (v, a, b) => Math.max(a, Math.min(b, isFinite(v) ? v : 0));
+      return { camRot: cl(-m.camber * 4, -10, 10).toFixed(1), toeRot: cl(m.toe * 6, -12, 12).toFixed(1),
+        icX: cl(160 - (m.ic ? m.ic[0] : 0) * 0.045, 185, 300).toFixed(0),
+        icY: cl(96 - (m.ic ? m.ic[1] : 0) * 0.18, 22, 92).toFixed(0),
+        rcY: cl(96 - m.rc * 0.32, 30, 94).toFixed(0) }; })();
     const svg = (kind, name, val, unit) => {
       const head = '<text x="6" y="14" font-size="10" fill="#64748b">' + name + '</text>' +
         '<text x="314" y="14" font-size="10" fill="#0e7490" text-anchor="end">' + val + ' ' + unit + '</text>';
       const W = 'viewBox="0 0 320 150" role="img"';
       if (kind === 'fv') return '<svg ' + W + '>' + head + '<g transform="translate(0,19)"><line x1="10" y1="96" x2="310" y2="96" stroke="#cbd5e1"/>' +
-        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(4 69 57)"/>' +
+        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(' + _dg.camRot + ' 69 57)"/>' +
         '<line x1="86" y1="30" x2="230" y2="52" stroke="#0ea5e9" stroke-width="2"/><line x1="86" y1="82" x2="230" y2="70" stroke="#2563eb" stroke-width="2"/>' +
         '<line x1="86" y1="30" x2="86" y2="82" stroke="#dc2626" stroke-dasharray="4 3"/>' +
-        '<line x1="69" y1="96" x2="265" y2="60" stroke="#7c3aed" stroke-dasharray="5 3"/><circle cx="265" cy="60" r="3.5" fill="#7c3aed"/>' +
-        '<line x1="160" y1="96" x2="160" y2="20" stroke="#94a3b8" stroke-dasharray="3 3"/><circle cx="160" cy="88" r="3.5" fill="#0f766e"/>' +
-        '<text x="54" y="14" font-size="10" fill="#334155">轮胎</text><text x="238" y="48" font-size="10" fill="#334155">IC</text>' +
-        '<text x="166" y="92" font-size="10" fill="#0f766e">RC</text><text x="120" y="14" font-size="10" fill="#64748b">y–z 正视</text></g></svg>';
+        '<line x1="69" y1="96" x2="' + _dg.icX + '" y2="' + _dg.icY + '" stroke="#7c3aed" stroke-dasharray="5 3"/><circle cx="' + _dg.icX + '" cy="' + _dg.icY + '" r="3.5" fill="#7c3aed"/>' +
+        '<line x1="160" y1="96" x2="160" y2="20" stroke="#94a3b8" stroke-dasharray="3 3"/><circle cx="160" cy="' + _dg.rcY + '" r="3.5" fill="#0f766e"/>' +
+        '<text x="54" y="14" font-size="10" fill="#334155">轮胎</text><text x="' + (_dg.icX - 27) + '" y="' + (_dg.icY - 12) + '" font-size="10" fill="#334155">IC</text>' +
+        '<text x="166" y="' + (_dg.rcY + 4) + '" font-size="10" fill="#0f766e">RC</text><text x="120" y="14" font-size="10" fill="#64748b">y–z 正视</text></g></svg>';
       if (kind === 'sv') return '<svg ' + W + '>' + head + '<g transform="translate(0,19)"><line x1="10" y1="96" x2="310" y2="96" stroke="#cbd5e1"/>' +
         '<circle cx="230" cy="62" r="34" fill="rgba(148,163,184,.12)" stroke="#64748b"/><circle cx="230" cy="62" r="16" fill="none" stroke="#94a3b8"/>' +
         '<line x1="222" y1="34" x2="238" y2="90" stroke="#dc2626" stroke-dasharray="4 3"/>' +
@@ -9162,8 +9164,8 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
         '<text x="216" y="16" font-size="10" fill="#334155">轮胎</text><text x="30" y="20" font-size="10" fill="#7c3aed">SVIC</text>' +
         '<text x="120" y="14" font-size="10" fill="#64748b">x–z 侧视（← 前）</text></g></svg>';
       if (kind === 'toe') return '<svg ' + W + '>' + head + '<g transform="translate(0,19)"><line x1="20" y1="56" x2="300" y2="56" stroke="#94a3b8" stroke-dasharray="5 3"/>' +
-        '<rect x="180" y="30" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(6 223 41)"/>' +
-        '<rect x="180" y="66" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(-6 223 77)"/>' +
+        '<rect x="180" y="30" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(' + _dg.toeRot + ' 223 41)"/>' +
+        '<rect x="180" y="66" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(' + (-_dg.toeRot) + ' 223 77)"/>' +
         '<line x1="120" y1="41" x2="186" y2="38" stroke="#b45309" stroke-width="2"/><line x1="120" y1="77" x2="186" y2="80" stroke="#b45309" stroke-width="2"/>' +
         '<text x="24" y="48" font-size="10" fill="#64748b">车纵轴</text><text x="196" y="24" font-size="10" fill="#334155">右轮</text>' +
         '<text x="196" y="104" font-size="10" fill="#334155">左轮（镜像）</text><text x="120" y="14" font-size="10" fill="#64748b">俯视</text></g></svg>';
@@ -9194,14 +9196,14 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
         card('静态 camber', F(m.camber), '°', '车轮平面相对竖直面的倾角（0 mm 轮跳）。', '负 = 上端内倾', '① 参数 → ② 卡', 'fv'),
         card('外倾增益', F(gain), '°/25mm', '−[camber(+25) − camber(0)]。', '正 = 上跳更负', '② 卡 · ③ 行 · ⑩ 目标', 'fv'),
         card('KPI 主销内倾', F(m.kpi), '°', '主销轴线在正视图中相对竖直线的内倾角。', '正 = 上端向车内', '② 卡 · ③ 曲线', 'fv'),
-        card('scrub 主销偏置', F(m.scrub, 2), 'mm', '主销路面交点到接地点 CP（含 camber 横移）的横向距离，Adams 口径。', '正 = 主销点在轮心内侧', '② 卡 · ⑦ 明细', 'fv'),
+        card('scrub 主销偏置', F(m.scrub, 2), 'mm', '主销路面交点到接地点 CP（含 camber 横移）的横向距离，Adams 口径。', '正 = 主销点在接地点 CP 内侧', '② 卡 · ⑦ 明细', 'fv'),
         card('RC 高度（含轮胎压缩）', F(m.rc, 2), 'mm', 'CP（含 camber 横移、轮胎压缩下沉 Fz/kt）与速度瞬心 IC 连线在车中线处的高度。RC 含轮胎压缩，为参考值，具体以 Adams 数据为准。', '0 = 下沉后 CP 平面', '② 卡 · ③/⑥ 曲线', 'fv'),
         card('FVSA 长度', F(fvsa, 0), 'mm', '(轮距/2)/(1−侧倾外倾变化率)，仅参考，不作目标/判定。', '', '⑩/⑪ 参考行', 'fv'),
         card('IC 前视瞬心', '(' + F(m.ic ? m.ic[0] : NaN, 0) + ', ' + F(m.ic ? m.ic[1] : NaN, 1) + ')', 'mm', '立柱速度瞬心 (y, z)。', '', '② 卡 · ④ 正视', 'fv')
       ]) +
       grp('B 侧视图', [
         card('caster 主销后倾', F(m.caster), '°', '主销轴线在侧视图中相对竖直线的后倾角。', '正 = 上端后倾', '② 卡 · ③ 曲线', 'sv'),
-        card('trail 机械拖距', F(m.trail, 2), 'mm', '主销地面点到轮心地面投影的纵向距离，Adams 口径。', '正 = 地面点在轮心之前', '② 卡 · ⑦ 明细', 'sv'),
+        card('trail 机械拖距', F(m.trail, 2), 'mm', '主销地面点到接地点 CP 的纵向距离（沿轮平面量取，Adams 口径），Adams 口径。', '正 = 地面点在 CP 之前', '② 卡 · ⑦ 明细', 'sv'),
         card('SVSA 臂长 / SVIC', F(sv.arm, 0) + ' / (' + F(sv.xic, 0) + ', ' + F(sv.zic, 0) + ')', 'mm', '侧视瞬心 SVIC 到轮心的距离；后悬 SVIC 须在轮心前上方。', '臂长仅参考', '⑤ 侧视 · ⑩ 约束', 'sv'),
         card('anti-squat 抗后蹲', F(antiSquat, 1), '%', 'tanθ·L/h×100，θ = CP→SVIC 连线倾角，L = ' + F(Lwb, 0) + ' mm，h = ' + F(hcg, 0) + ' mm（① 整车参数）。', '正 = 抗后蹲', '⑤ 侧视 · 本页', 'sv')
       ]) +
@@ -9367,7 +9369,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       return { camber: m0.camber, toe: m0.toe, rc: RK.metrics(0).rc, gain, camRoll: _rccR, toeSpan, castP2P, camP2P, kpiP2P, mrHeaveSpan, mrRollSpan, toeRoll, rcRoll, toeDev, tireClear: rearTireClear(), svic: window.SVICConstraint.compute(_svPts, 'rear'), fvsa: window.FVSAConstraint.compute(_trackR, _rccR, 'rear'), armLen: window.ArmLenConstraint.compute(_svPts.uca_o,_svPts.uca_f,_svPts.uca_r,_svPts.lca_o,_svPts.lca_f,_svPts.lca_r),
                mrHeave: mrHeave0, mrRoll: mrRoll0, mr: mrHeave0, dd, frameOk, frameState, rodAng: rodAngles(null),
                /* 保形曲线 51 点（-25..+25 逐 1mm，与峰峰同采样，mAt 缓存零额外求解） */
-               curve: Array.from({ length: 51 }, (_, i) => { const q = mAt(i - 25); return [q.camber, q.toe, q.rc]; }) };
+               curve: Array.from({ length: 51 }, (_, i) => { const q = mAt(i - 25); return [q.camber, q.toe, RK.metrics(i - 25).rc]; }) };   /* v1.4.1 保形 RC 改速度瞬心口径（原投影瞬心，与显示/静态目标不一致） */
     }
 
     function resid(hp) {
@@ -11816,7 +11818,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
     var _toeRoll = NaN, _rcRoll = NaN, _camRoll = NaN;
     try { var _rcA = KIN.rollCenter(R.hp, R.s0, 1.5, {}), _rc0 = KIN.rollCenter(R.hp, R.s0, 0, {});
       _toeRoll = Math.abs(_rcA.bump.m.toe - R.r0.toe); _rcRoll = Math.abs(_rcA.rcZ - _rc0.rcZ);
-      _camRoll = Math.abs((_rcA.bump.m.camber + 1.5) - R.r0.camber) / 1.5; } catch (e) {}
+      _camRoll = ((_rcA.bump.m.camber + 1.5) - R.r0.camber) / 1.5; } catch (e) {}
     return { camber: R.r0.camber, toe: R.r0.toe, gain: R.d.gain, camRoll: _camRoll, toeSpan: R.d.toeSpan, castP2P: R.d.castSpan, camP2P: R.d.camSpan, kpiP2P: R.d.kpiSpan, mrSpan: R.d.mrSpan, toeRoll: _toeRoll, rcRoll: _rcRoll,
              rc: R.r0.rc, mr: R.r0.mr, scrub: R.r0.scrub, trail: R.r0.trail,
              caster: R.r0.caster, kpi: R.r0.kpi, anti: R.d.sd.pct, tireClear: directTireClear(hpSrc, par),
@@ -12179,15 +12181,14 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       '</div><div class="v">' + v +
       '<span class="u">' + (u || '') + '</span></div>' + (d ? '<div class="d">' + d + '</div>' : '') + '</div>';
   }
-  function band() { return window.BAND || { camPeak: [.8, 2], camGain: [.4, 1], toeSpan: [null, .2], toeBest: .1, castPeak: [null, .2], kpiPeak: [null, 2], mrSpan: [null, .2], trackChg: [null, 10] }; }
+  function band() { return window.BAND || { camPeak: [null, 2], toeSpan: [null, .2], castPeak: [null, .2], kpiPeak: [null, 2], mrSpan: [null, .2], trackChg: [null, 10] }; }
   function inB(v, b) { return isFinite(v) && (b[0] === null || v >= b[0]) && (b[1] === null || v <= b[1]); }
   function bTxt(b, u) { return (b[0] === null ? '≤ ' + b[1] : b[0] + '–' + b[1]) + (u || ''); }
 
   /* ---------- ②③ ---------- */
   function renderSum() {
     var R = res(), r = R.r0, d = R.d, B = band(), camRoll = NaN;
-    try { camRoll = Math.abs((KIN.rollCenter(R.hp, R.s0, 1.5, {}).bump.m.camber + 1.5) - r.camber) / 1.5; } catch (e) {}
-    var gainCls = !isFinite(d.gain) ? ['warn', '求解失败'] : inB(d.gain, B.camGain) ? ['ok', '达标'] : ['warn', '越界'];
+    try { camRoll = ((KIN.rollCenter(R.hp, R.s0, 1.5, {}).bump.m.camber + 1.5) - r.camber) / 1.5; } catch (e) {}
     var toeCls = !isFinite(d.toeSpan) ? ['warn', '求解失败'] : inB(d.toeSpan, B.toeSpan) ? ['ok', '达标'] : ['bad', '越界'];
     $('rdKpi').innerHTML = [
       kpi('静态 camber', f(r.camber), '°', '负 = 上端内倾'),
@@ -12198,7 +12199,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       kpi('trail', f(r.trail, 2), 'mm', 'Adams 口径'),
       kpi('RC 高度（含轮胎压缩）', f(r.rc, 2), 'mm', 'RC 含轮胎压缩（CP 下沉 Fz/kt），为参考值，具体以 Adams 数据为准。'),
       kpi('toe 摆幅', f(d.toeSpan, 4), '°', '判据 ' + bTxt(B.toeSpan, '°'), toeCls),
-      kpi('外倾增益', f(d.gain), '°/25mm', '判据 ' + bTxt(B.camGain, '°/25mm'), gainCls),
+      kpi('外倾增益', f(d.gain), '°/25mm', '信息项（正 = 上跳更负）'),
       kpi('侧倾外倾变化率', f(camRoll), '°/°', '1.5° 净损失/1.5'),
       kpi('MR', f(r.mr, 4), '—', '轮跳 / 减震器行程'),
       kpi('轮端刚度 k_w', f(d.kw, 2), 'N/mm', 'k / MR²（k = ' + f(S.par.k, 1) + ' N/mm，MR = ' + f(r.mr, 4) + '）'),
@@ -12212,8 +12213,8 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
     var R = res(), B = band(), a = R.at(-25), b = R.at(25), r = R.r0, d = R.d;
     var D = [
       { n: 'camber', u: '°', s: r.camber, a: a.camber, b: b.camber, pp: d.camSpan, rng: '峰峰 ' + bTxt(B.camPeak, '°'), ok: inB(d.camSpan, B.camPeak) },
-      { n: '外倾增益', u: '°/25mm', gain: 1, pp: d.gain, rng: bTxt(B.camGain, '°/25mm'), ok: inB(d.gain, B.camGain) },
-      { n: 'toe（Adams 口径）', u: '°', s: r.toe, a: a.toe, b: b.toe, pp: d.toeSpan, rng: '摆幅 ' + bTxt(B.toeSpan, '°（优 ≤ ' + B.toeBest + '°）'), ok: inB(d.toeSpan, B.toeSpan) },
+      { n: '外倾增益', u: '°/25mm', gain: 1, pp: d.gain, rng: '信息项', ok: 1, info: 1 },
+      { n: 'toe（Adams 口径）', u: '°', s: r.toe, a: a.toe, b: b.toe, pp: d.toeSpan, rng: '摆幅 ' + bTxt(B.toeSpan, '°'), ok: inB(d.toeSpan, B.toeSpan) },
       { n: 'caster', u: '°', s: r.caster, a: a.caster, b: b.caster, pp: d.castSpan, rng: '峰峰 ' + bTxt(B.castPeak, '°'), ok: inB(d.castSpan, B.castPeak) },
       { n: 'KPI', u: '°', s: r.kpi, a: a.kpi, b: b.kpi, pp: d.kpiSpan, rng: '峰峰 ' + bTxt(B.kpiPeak, '°'), ok: inB(d.kpiSpan, B.kpiPeak) },
       { n: 'RC 高度（含轮胎压缩）', u: 'mm', s: r.rc, a: a.rc, b: b.rc, pp: d.rcSpan, rng: '信息项', ok: 1, info: 1 },
@@ -12439,18 +12440,23 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
     var R = res(), r = R.r0, d = R.d;
     var F = function (v, n) { return isFinite(v) ? (+v).toFixed(n == null ? 3 : n) : '—'; };
     var kw = d.kw, kphi = d.kphi;
+    var _dg = (function () { var cl = function (v, a, b) { return Math.max(a, Math.min(b, isFinite(v) ? v : 0)); };
+      return { camRot: cl(-r.camber * 4, -10, 10).toFixed(1), toeRot: cl(r.toe * 6, -12, 12).toFixed(1),
+        icX: cl(160 - (R.g0.ic ? R.g0.ic[0] : 0) * 0.045, 185, 300).toFixed(0),
+        icY: cl(96 - (R.g0.ic ? R.g0.ic[1] : 0) * 0.18, 22, 92).toFixed(0),
+        rcY: cl(96 - r.rc * 0.32, 30, 94).toFixed(0) }; })();
     var svg = function (kind, name, val, unit) {
       var head = '<text x="6" y="14" font-size="10" fill="#64748b">' + name + '</text>' +
         '<text x="314" y="14" font-size="10" fill="#0e7490" text-anchor="end">' + val + ' ' + unit + '</text>';
       var W = 'viewBox="0 0 320 150" role="img"';
       if (kind === 'fv') return '<svg ' + W + '>' + head + '<g transform="translate(0,19)"><line x1="10" y1="96" x2="310" y2="96" stroke="#cbd5e1"/>' +
-        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(4 69 57)"/>' +
+        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(' + _dg.camRot + ' 69 57)"/>' +
         '<line x1="86" y1="30" x2="230" y2="52" stroke="#0ea5e9" stroke-width="2"/><line x1="86" y1="82" x2="230" y2="70" stroke="#2563eb" stroke-width="2"/>' +
         '<line x1="86" y1="30" x2="86" y2="82" stroke="#dc2626" stroke-dasharray="4 3"/>' +
-        '<line x1="69" y1="96" x2="265" y2="60" stroke="#7c3aed" stroke-dasharray="5 3"/><circle cx="265" cy="60" r="3.5" fill="#7c3aed"/>' +
-        '<line x1="160" y1="96" x2="160" y2="20" stroke="#94a3b8" stroke-dasharray="3 3"/><circle cx="160" cy="88" r="3.5" fill="#0f766e"/>' +
-        '<text x="54" y="14" font-size="10" fill="#334155">轮胎</text><text x="238" y="48" font-size="10" fill="#334155">IC</text>' +
-        '<text x="166" y="92" font-size="10" fill="#0f766e">RC</text><text x="120" y="14" font-size="10" fill="#64748b">y–z 正视 · 左外右内</text>' +
+        '<line x1="69" y1="96" x2="' + _dg.icX + '" y2="' + _dg.icY + '" stroke="#7c3aed" stroke-dasharray="5 3"/><circle cx="' + _dg.icX + '" cy="' + _dg.icY + '" r="3.5" fill="#7c3aed"/>' +
+        '<line x1="160" y1="96" x2="160" y2="20" stroke="#94a3b8" stroke-dasharray="3 3"/><circle cx="160" cy="' + _dg.rcY + '" r="3.5" fill="#0f766e"/>' +
+        '<text x="54" y="14" font-size="10" fill="#334155">轮胎</text><text x="' + (_dg.icX - 27) + '" y="' + (_dg.icY - 12) + '" font-size="10" fill="#334155">IC</text>' +
+        '<text x="166" y="' + (_dg.rcY + 4) + '" font-size="10" fill="#0f766e">RC</text><text x="120" y="14" font-size="10" fill="#64748b">y–z 正视 · 左外右内</text>' +
         '<text x="300" y="92" font-size="10" fill="#64748b" text-anchor="end">车内侧 →</text></g></svg>';
       if (kind === 'sv') return '<svg ' + W + '>' + head + '<g transform="translate(0,19)"><line x1="10" y1="96" x2="310" y2="96" stroke="#cbd5e1"/>' +
         '<circle cx="230" cy="62" r="34" fill="rgba(148,163,184,.12)" stroke="#64748b"/><circle cx="230" cy="62" r="16" fill="none" stroke="#94a3b8"/>' +
@@ -12460,13 +12466,13 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
         '<text x="216" y="16" font-size="10" fill="#334155">轮胎</text><text x="30" y="20" font-size="10" fill="#7c3aed">SVIC</text>' +
         '<text x="120" y="14" font-size="10" fill="#64748b">x–z 侧视（← 前）</text></g></svg>';
       if (kind === 'toe') return '<svg ' + W + '>' + head + '<g transform="translate(0,19)"><line x1="20" y1="56" x2="300" y2="56" stroke="#94a3b8" stroke-dasharray="5 3"/>' +
-        '<rect x="180" y="30" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(6 223 41)"/>' +
-        '<rect x="180" y="66" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(-6 223 77)"/>' +
+        '<rect x="180" y="30" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(' + _dg.toeRot + ' 223 41)"/>' +
+        '<rect x="180" y="66" width="86" height="22" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(' + (-_dg.toeRot) + ' 223 77)"/>' +
         '<line x1="120" y1="41" x2="186" y2="38" stroke="#b45309" stroke-width="2"/><line x1="120" y1="77" x2="186" y2="80" stroke="#b45309" stroke-width="2"/>' +
         '<text x="24" y="48" font-size="10" fill="#64748b">车纵轴</text><text x="196" y="24" font-size="10" fill="#334155">右轮</text>' +
         '<text x="196" y="104" font-size="10" fill="#334155">左轮（镜像）</text><text x="120" y="14" font-size="10" fill="#64748b">俯视</text></g></svg>';
       if (kind === 'spr') return '<svg ' + W + '>' + head + '<g transform="translate(0,19)"><line x1="10" y1="96" x2="310" y2="96" stroke="#cbd5e1"/>' +
-        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(4 69 57)"/>' +
+        '<rect x="52" y="18" width="34" height="78" fill="rgba(148,163,184,.15)" stroke="#64748b" transform="rotate(' + _dg.camRot + ' 69 57)"/>' +
         '<line x1="86" y1="42" x2="190" y2="24" stroke="#8a6d3b" stroke-width="2"/>' +
         '<path d="M190 24 l10 8 l10 -14 l10 14 l10 -14 l10 6" fill="none" stroke="#0891b2" stroke-width="2" transform="rotate(18 215 24)"/>' +
         '<text x="54" y="14" font-size="10" fill="#334155">轮胎</text><text x="196" y="14" font-size="10" fill="#0891b2">直推弹簧</text>' +
@@ -12492,7 +12498,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
         card('静态 camber', F(r.camber), '°', '车轮平面相对竖直面的倾角，静态（0 mm 轮跳）时的值。', '负 = 上端内倾', '① 参数「静态 camber」→ ② 静态摘要 camber 卡', 'fv'),
         card('外倾增益', F(d.gain), '°/25mm', '每 25 mm 上跳，外倾变负多少：−[camber(+25) − camber(0)]。', '正 = 上跳更负', '③ 页「外倾增益」行；⑩ 可设为优化目标', 'fv'),
         card('KPI 主销内倾', F(r.kpi), '°', '主销轴线在正视图中相对竖直线的内倾角。', '正 = 上端向车内', '② 静态摘要 KPI 卡；④ 正视 KPI 标注', 'fv'),
-        card('scrub 主销偏置', F(r.scrub, 2), 'mm', '主销路面交点到接地点 CP（含 camber 横移）的横向距离，Adams 口径。', '正 = 主销点在轮心内侧', '② 静态摘要 scrub 卡；④ 正视 scrub 尺寸线', 'fv'),
+        card('scrub 主销偏置', F(r.scrub, 2), 'mm', '主销路面交点到接地点 CP（含 camber 横移）的横向距离，Adams 口径。', '正 = 主销点在接地点 CP 内侧', '② 静态摘要 scrub 卡；④ 正视 scrub 尺寸线', 'fv'),
         card('RC 高度（含轮胎压缩）', F(r.rc, 2), 'mm', '接地点 CP（含 camber 横移、轮胎压缩下沉 Fz/kt）与前视瞬心 IC 连线在车中线处相对下沉后 CP 平面的高度，Adams 口径。', '0 = 地面', '② RC 卡；④ 正视 RC 点；③ RC 曲线', 'fv'),
         card('RC 横向位置', F(0, 2), 'mm', 'RC 在横向相对车中线的位置；左右对称布置时恰在中线上。', '相对车中线', '④ 正视 y=0 中线与 RC 点', 'fv'),
         card('FVSA 长度', F(metricsSummary(S.hp, S.par).fvsa ? metricsSummary(S.hp, S.par).fvsa.fvsa : NaN, 0), 'mm', '前视摆动臂长：前视瞬心 IC 到接地点的距离，仅参考，不参与优化。', '', '④ 正视 FVSA 虚线与 IC 标注', 'fv'),
@@ -12500,7 +12506,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
       ]) +
       grp('B 侧视图', [
         card('caster 主销后倾', F(r.caster), '°', '主销轴线在侧视图中相对竖直线的后倾角。', '正 = 上端后倾', '② caster 卡；⑤ 侧视图标注', 'sv'),
-        card('trail 机械拖距', F(r.trail, 2), 'mm', '主销地面点到轮心地面投影的纵向距离。', '正 = 地面点在轮心之前', '② trail 卡；⑤ 侧视标注', 'sv'),
+        card('trail 机械拖距', F(r.trail, 2), 'mm', '主销地面点到接地点 CP 的纵向距离（沿轮平面量取，Adams 口径）。', '正 = 地面点在 CP 之前', '② trail 卡；⑤ 侧视标注', 'sv'),
         card('主销地面点', '(' + F(R.g0.ground ? R.g0.ground[0] : NaN, 1) + ', ' + F(R.g0.ground ? R.g0.ground[1] : NaN, 1) + ')', 'mm', '主销轴线延长线与地面的交点 (x, y)。', '(x, y)', '④ 正视 · ⑤ 侧视标注', 'sv'),
         card('SVSA / anti-squat 抗后蹲', F(d.sd.pct, 1), '%', '侧视瞬心 SVIC 与接地点连线的斜率 θ，anti = tanθ · L / h × 100；SVIC 须轮心前上方，仅参考，不参与优化。', '正 = 抗后蹲', '⑤ 页直接显示（L/h 取整车参数）', 'sv')
       ]) +
@@ -13042,15 +13048,16 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
     var _toeRoll = NaN, _rcRoll = NaN, _camRoll = NaN;
     try { var _rcA = KIN.rollCenter(R.hp, R.s0, 1.5, {}), _rc0 = KIN.rollCenter(R.hp, R.s0, 0, {});
       _toeRoll = Math.abs(_rcA.bump.m.toe - r0.toe); _rcRoll = Math.abs(_rcA.rcZ - _rc0.rcZ);
-      _camRoll = Math.abs((_rcA.bump.m.camber + 1.5) - r0.camber) / 1.5; } catch (e) {}
+      _camRoll = ((_rcA.bump.m.camber + 1.5) - r0.camber) / 1.5; } catch (e) {}
     var trU = unit(sub(hpSrc.tr_i, hpSrc.tr_o));
     var pushU = unit(sub(hpSrc.damper_upper, hpSrc.prod_outer));
     return { gain: d.gain, camRoll: _camRoll, toeSpan: d.toeSpan,
              castP2P: d.castSpan, camP2P: d.camSpan, kpiP2P: d.kpiSpan,
              mrSpan: d.mrSpan, toeRoll: _toeRoll, rcRoll: _rcRoll,
              toeDev: [-25, -12, 12, 25].map(function (t) { return R.at(t).toe - r0.toe; }),
-             curve: [-25, 0, 25].map(function (t) { var r = R.at(t);
-               return [r.camber, r.toe, r.rc]; }),
+             curve: Array.from({ length: 51 }, function (_, i) { var r = R.at(i - 25);
+               return [r.camber, r.toe, r.rc]; }),   /* v1.4.1 51 点保形（同前悬/解耦，原 3 点） */
+             solveFail: d.failed.length,
              trU: trU, pushU: pushU,
              rc: r0.rc, mr: r0.mr, tireClear: directTireClear(hpSrc, S.par),
              svic: window.SVICConstraint.compute(hpSrc, 'rear'),
@@ -13105,50 +13112,75 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
     var tg = S.opt.tg || {};
     var tiltDeg = Math.max(0, Math.min(45, isFinite(+S.opt.tilt) ? +S.opt.tilt : 6));
     var _wSum = Math.max(1e-9, (+S.opt.wT || 0) + (+S.opt.wS || 0) + (+S.opt.wF || 0) + (+S.opt.wR || 0));
-    var wT = Math.sqrt(Math.max(S.opt.wT, 0) / _wSum), wS = Math.sqrt(Math.max(S.opt.wS, 0) / _wSum),
-        wF = Math.sqrt(Math.max(S.opt.wF, 0) / _wSum), wR = Math.sqrt(Math.max(S.opt.wR || 0, 0) / _wSum);
+    var fT = Math.max(S.opt.wT, 0) / _wSum, fS = Math.max(S.opt.wS, 0) / _wSum,
+        fF = Math.max(S.opt.wF, 0) / _wSum, fR = Math.max(S.opt.wR || 0, 0) / _wSum;
+    /* v1.4.1 权重按条数归一（同前悬/解耦）：系数 = sqrt(组分数/组内条数)，
+       百分比即总影响力占比。原实现每条整乘组权重，保形实际占比远超标称。 */
+    var _tgKeys = ['gain', 'camRoll', 'toeSpan', 'camP2P', 'castP2P', 'kpiP2P', 'mrSpan', 'toeRoll', 'rcRoll', 'rc', 'mr']
+      .filter(function (k) { return tg[k] != null; });
+    var _nT = Math.max(1, _tgKeys.length);
+    var cT = fT > 0 ? Math.sqrt(fT / _nT) : 0;
+    var cRoll = (fT + fR) > 0 ? 3 * Math.sqrt((fT + fR) / _nT) : 0;   /* 侧倾外倾变化率优先（同解耦 3 倍） */
+    var cS = fS > 0 ? Math.sqrt(fS / (51 * 3 + 1)) : 0;
+    var _frKeys = ['lca_f', 'lca_r', 'uca_f', 'uca_r', 'tr_i', 'damper_upper']
+      .filter(function (k) { return vars.indexOf(k) >= 0; });
+    var cF = fF > 0 ? Math.sqrt(fF / Math.max(1, _frKeys.length)) : 0;
     var baseM = optEval(oldHP);
     var frameReady = !!(window.frameReady && window.frameReady());
     var resid = function (hpSrc) {
       var m = optEval(hpSrc), out = [];
-      if (tg.gain != null) out.push((m.gain - tg.gain) / 0.1 * wT);
-      if (tg.camRoll != null) out.push(3 * (m.camRoll - tg.camRoll) / 0.03 * (wT + wR)); // 侧倾外倾变化率优先
+      var push = function (v) { out.push(isFinite(v) ? v : 50); };   /* 非有限统一罚槽，固定长度 */
+      /* 目标尺度与前悬 TGT / 解耦 sc 逐项一致；固定槽位，清空填 0 */
+      push(tg.gain != null ? cT * (m.gain - tg.gain) / 0.05 : 0);
+      push(tg.camRoll != null ? cRoll * (m.camRoll - tg.camRoll) / 0.05 : 0);
       if (tg.toeSpan != null) {   // 逐行程光滑残差 + 超上限重罚；达标仍 span≤上限
-        for (var ti = 0; ti < 4; ti++) out.push(6 * m.toeDev[ti] / 0.05 * wT);
-        out.push(24 * Math.max(0, m.toeSpan - tg.toeSpan) / 0.05 * wT);
-      }
-      /* 变化量上限型（与前悬 le 同口径，残差尺度同前悬 TGT.s）：低于上限不罚，静态值不作目标 */
+        for (var ti = 0; ti < 4; ti++) push(cT * 6 * m.toeDev[ti] / 0.15);
+        push(cT * 24 * Math.max(0, m.toeSpan - tg.toeSpan) / 0.15);
+      } else { for (var ti2 = 0; ti2 < 5; ti2++) out.push(0); }
+      /* 变化量上限型（与前悬 le 同口径）：低于上限不罚，静态值不作目标 */
       [['camP2P', 0.4], ['castP2P', 0.1], ['kpiP2P', 0.25], ['mrSpan', 0.03], ['toeRoll', 0.15], ['rcRoll', 4]]
-        .forEach(function (q) { if (tg[q[0]] != null)
-          out.push(isFinite(m[q[0]]) ? Math.max(0, m[q[0]] - tg[q[0]]) / q[1] * wT : 50); });
-      if (tg.rc != null) out.push((m.rc - tg.rc) / 5 * wT);
-      if (tg.mr != null) out.push((m.mr - tg.mr) / 0.1 * wT);
+        .forEach(function (q) { push(tg[q[0]] != null ? cT * Math.max(0, m[q[0]] - tg[q[0]]) / q[1] : 0); });
+      push(tg.rc != null ? cT * (m.rc - tg.rc) / 6 : 0);
+      push(tg.mr != null ? cT * (m.mr - tg.mr) / 0.05 : 0);
+      out.push(m.solveFail > 0 ? 10 + Math.min(10, m.solveFail) : 0);
       window.TireClearance.penaltyResiduals(m.tireClear).forEach(function (tp) { out.push(tp); });
       window.SVICConstraint.residuals(m.svic).forEach(function (sp) { out.push(sp); }); // SVIC 须轮心前上方
       window.ArmLenConstraint.residuals(m.armLen).forEach(function (ap) { out.push(ap); });
       // 轮胎干涉逐采样点罚 <19 软 / <0 硬
-      vars.forEach(function (k) {
-        out.push((hpSrc[k][0] - oldHP[k][0]) / 10 * wS);
-        out.push((hpSrc[k][1] - oldHP[k][1]) / 10 * wS);
-        out.push((hpSrc[k][2] - oldHP[k][2]) / 10 * wS);
-      });
-      /* 整曲线保形：camber/toe/RC 在 -25/0/+25 与优化前偏差（wS） */
-      for (var ci = 0; ci < 3; ci++) {
-        out.push((m.curve[ci][0] - baseM.curve[ci][0]) / 0.2 * wS);
-        out.push((m.curve[ci][1] - baseM.curve[ci][1]) / 0.05 * wS);
-        out.push((m.curve[ci][2] - baseM.curve[ci][2]) / 5 * wS);
+      /* 整曲线保形 51 点：camber/toe/RC 尺度同前悬 0.4/0.25/8 + MR 0.04 */
+      for (var ci = 0; ci < 51; ci++) {
+        push(cS * (m.curve[ci][0] - baseM.curve[ci][0]) / 0.4);
+        push(cS * (m.curve[ci][1] - baseM.curve[ci][1]) / 0.25);
+        push(cS * (m.curve[ci][2] - baseM.curve[ci][2]) / 8);
       }
+      push(cS * (m.mr - baseM.mr) / 0.04);
       /* 拉杆/推杆附加倾角护栏（同前悬/解耦：固定系数 0.45，限 S.opt.tilt，0 = 不约束；固定两槽） */
       var angOf = function (u, w) { return Math.acos(Math.max(-1, Math.min(1, dot(u, w)))) * 180 / Math.PI; };
       out.push(tiltDeg > 0 ? 0.45 * Math.max(0, angOf(m.trU, baseM.trU) - tiltDeg) / 3 : 0);
       out.push(tiltDeg > 0 ? 0.45 * Math.max(0, angOf(m.pushU, baseM.pushU) - tiltDeg) / 3 : 0);
-      if (frameReady && wF > 0) {
-        ['lca_f', 'lca_r', 'uca_f', 'uca_r', 'tr_i', 'damper_upper'].forEach(function (k) {
+      /* 车架项同前悬：带内罚离原位 /5、带外拉回带边 /0.8、>35 远距罚；每点固定三槽 */
+      ['lca_f', 'lca_r', 'uca_f', 'uca_r', 'tr_i', 'damper_upper'].forEach(function (k) {
+        var sBand = 0, sHome = 0, sFar = 0;
+        if (frameReady && cF > 0 && vars.indexOf(k) >= 0) {
           var dd = NaN;
           try { dd = window.frameDist(hpSrc[k]); } catch (e) {}
-          if (isFinite(dd)) out.push(Math.max(0, 19 - dd, dd - 25) / 5 * wF);
-        });
-      }
+          if (isFinite(dd)) {
+            if (dd >= 19 && dd <= 25) {
+              sHome = cF * len(sub(hpSrc[k], oldHP[k])) / 5;
+            } else {
+              var dev = Math.max(-100, Math.min(100, dd < 19 ? dd - 19 : dd - 25));
+              sBand = cF * dev / 0.8;
+              if (dd > 35) sFar = 0.5 * Math.min(100, dd - 35) / 5;
+            }
+          }
+        }
+        out.push(sBand, sHome, sFar);
+      });
+      /* 位移正则（同前悬）：防零收益平移解 */
+      var _ss = 0, _nn = 0;
+      vars.forEach(function (k) { for (var a2 = 0; a2 < 3; a2++) {
+        var _dd = hpSrc[k][a2] - oldHP[k][a2]; _ss += _dd * _dd; _nn++; } });
+      out.push(0.02 * Math.sqrt(_ss / Math.max(1, _nn)));
       return out;
     };
     var hpCur = clone(oldHP);
@@ -13177,7 +13209,7 @@ const unsprungW=()=>{const v=window.__vehState||{};const tot=(+v.m||250)+(+v.md|
     var finish = function () {
       var newHP = setV(v);
       /* 车架吸附收尾：只动勾选点、带外拉回带边、移动≤6mm、不超盒限、防跳管（同前悬守卫） */
-      if (frameReady && wF > 0 && window.FR && window.FR.ready) {
+      if (frameReady && fF > 0 && window.FR && window.FR.ready) {
         vars.forEach(function (k) {
           if (['lca_f','lca_r','uca_f','uca_r','tr_i','damper_upper'].indexOf(k) < 0) return;
           var q = window.FR.dist(newHP[k]);
