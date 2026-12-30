@@ -4,7 +4,7 @@
    并打同名标签（如 v1.1.0）发布 Release。 */
 (function () {
   "use strict";
-  var APP_VERSION = "1.4.1";
+  var APP_VERSION = "1.4.2";
   var REPO = "boboji995/fsae-suspension-app";
   if (/[?&]platform=electron\b/.test(location.search)) return;
 
